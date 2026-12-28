@@ -15,6 +15,7 @@ import uuid
 from typing import Dict, List, Literal, Optional
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
@@ -22,6 +23,14 @@ app = FastAPI(
     title="SupplySphere MRP & Planning Service",
     version="1.0.0",
     description="Material Requirement Planning, Reorder Points, Forecasting, Capacity & Shortage Engine",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 UOM_TO_BASE = {

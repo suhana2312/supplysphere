@@ -118,7 +118,17 @@ export function createApp() {
 
       try {
         if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
-          req.body = await readBody(req);
+          if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0 && req.readableEnded) {
+            req.rawBody = req.rawBody || JSON.stringify(req.body);
+          } else if (typeof req.body === 'string' && req.readableEnded) {
+            req.rawBody = req.rawBody || req.body;
+            const ct = String(req.headers['content-type'] || '').toLowerCase();
+            if (ct.includes('application/json')) {
+              req.body = JSON.parse(req.body);
+            }
+          } else {
+            req.body = await readBody(req);
+          }
         } else {
           req.body = {};
           req.rawBody = '';

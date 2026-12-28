@@ -24,7 +24,16 @@ export function buildApiApp(db) {
 
   app.use(securityMiddleware);
 
-  // ---- Health, Readiness & Prometheus Metrics ----
+  // ---- Root & Health, Readiness & Prometheus Metrics ----
+  app.get('/', (_req, res) => {
+    sendSuccess(res, 200, {
+      service: 'SupplySphere Core Business API',
+      version: '1.0.0',
+      ui: process.env.WEB_URL || 'http://127.0.0.1:3100',
+      endpoints: { health: '/health', ready: '/ready', metrics: '/metrics', apiBase: '/api/v1' },
+    });
+  });
+
   app.get('/health', (_req, res) => {
     sendSuccess(res, 200, { status: 'ok', service: 'supplysphere-api', uptimeSec: Math.round(process.uptime()) });
   });

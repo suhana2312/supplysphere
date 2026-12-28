@@ -16,6 +16,7 @@ from datetime import date, datetime
 from typing import Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -23,6 +24,14 @@ app = FastAPI(
     title="SupplySphere Operations Analytics Service",
     version="1.0.0",
     description="Supplier Scorecards, Inventory Aging, Production Yield, Fulfillment & Downtime Analytics",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 

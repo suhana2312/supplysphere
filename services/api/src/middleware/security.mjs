@@ -48,7 +48,13 @@ export function securityMiddleware(req, res, next) {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
-  res.setHeader('Access-Control-Allow-Origin', config.corsOrigin);
+  const reqOrigin = req.headers.origin;
+  const allowOrigin =
+    config.corsOrigin === '*' ||
+    (reqOrigin && (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(reqOrigin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(reqOrigin)))
+      ? reqOrigin || '*'
+      : config.corsOrigin;
+  res.setHeader('Access-Control-Allow-Origin', allowOrigin);
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Request-ID,Idempotency-Key,X-Webhook-Signature,X-Webhook-Event-Id');
 
