@@ -22,7 +22,8 @@ export const config = {
 
 export function assertProductionSecrets() {
   if (config.env === 'production') {
-    const required = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'SUPPLIER_WEBHOOK_SECRET', 'DATABASE_URL'];
+    const required = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'SUPPLIER_WEBHOOK_SECRET'];
+    if (config.dbDriver === 'postgres') required.push('DATABASE_URL');
     const missing = required.filter((k) => !process.env[k] || process.env[k].includes('replace_with_'));
     if (missing.length > 0) {
       throw new Error(`Missing required production environment variables: ${missing.join(', ')}`);
