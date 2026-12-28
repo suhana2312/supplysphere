@@ -1,0 +1,25 @@
+{
+  "name": "supplysphere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SupplySphere — Procurement, Warehouse, Production Planning & Quality Management Platform",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "services/api",
+    "services/worker"
+  ],
+  "scripts": {
+    "dev:api": "node services/api/src/server.mjs",
+    "dev:worker": "node services/worker/src/worker.mjs",
+    "dev:web": "npm --workspace apps/web run dev",
+    "build:web": "npm --workspace apps/web run build",
+    "test:api": "node --test tests/api/*.test.mjs",
+    "test:migrations": "node scripts/validate_migrations.mjs",
+    "test:secrets": "node scripts/check_secrets.mjs",
+    "simulate:incidents": "node scripts/run_incident_simulation.mjs",
+    "test:all": "npm run test:migrations && npm run test:secrets && npm run test:api"
+  }
+}
