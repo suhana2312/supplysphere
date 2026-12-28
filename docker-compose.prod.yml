@@ -1,0 +1,26 @@
+# Production override: TLS reverse proxy, zero public DB/Redis/service ports, hardened restarts
+services:
+  api:
+    ports: []
+    environment:
+      NODE_ENV: production
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      LOG_LEVEL: warn
+  planning:
+    ports: []
+  analytics:
+    ports: []
+  web:
+    ports: []
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/certs:/etc/nginx/certs:ro
+    depends_on: [web, api, planning, analytics]
+    networks: [edge]
+    restart: always

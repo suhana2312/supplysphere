@@ -1,0 +1,24 @@
+groups:
+  - name: supplysphere_alerts
+    rules:
+      - alert: HighApiErrorRate
+        expr: increase(supplysphere_http_5xx_total[5m]) > 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SupplySphere API returning >5 HTTP 5xx errors in 5m"
+      - alert: HighApiLatencyP95
+        expr: supplysphere_http_duration_p95_ms > 500
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SupplySphere API p95 latency exceeded 500ms"
+      - alert: WebhookSignatureRejections
+        expr: increase(supplysphere_webhooks_rejected_total[10m]) > 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Spike in rejected supplier webhook HMAC signatures"

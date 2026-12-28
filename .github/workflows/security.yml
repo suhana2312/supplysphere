@@ -1,0 +1,26 @@
+name: Security Scans
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  static-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check_secrets.mjs
+      - name: Check Dockerfiles run as non-root
+        run: |
+          for df in infra/docker/*.Dockerfile; do
+            grep -q "^USER " "$df" || (echo "Missing non-root USER in $df" && exit 1)
+          done

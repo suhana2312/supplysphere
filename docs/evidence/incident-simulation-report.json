@@ -1,0 +1,43 @@
+{
+  "executedAt": "2026-12-28T08:16:28.240Z",
+  "allPassed": true,
+  "scenarios": [
+    {
+      "incident": "1_stock_mismatch",
+      "detectedDrift": 7,
+      "restoredConsistent": true,
+      "passed": true
+    },
+    {
+      "incident": "2_failed_work_order",
+      "status": 409,
+      "message": "Insufficient released stock for RM-STL-001 (Alloy Steel Bar 4140): short by 425 kg",
+      "passed": true
+    },
+    {
+      "incident": "3_circular_bom",
+      "status": 422,
+      "message": "Circular BOM detected: finished item cannot reference itself",
+      "passed": true
+    },
+    {
+      "incident": "4_supplier_delay",
+      "status": 200,
+      "sideEffect": "po_expected_date_updated",
+      "passed": true
+    },
+    {
+      "incident": "5_duplicate_receipt",
+      "firstStatus": 201,
+      "replayStatus": 200,
+      "replayFlag": true,
+      "passed": true
+    },
+    {
+      "incident": "6_queue_backlog_dlq",
+      "deadLetterCount": 1,
+      "replayedStatus": "pending",
+      "passed": true
+    }
+  ]
+}

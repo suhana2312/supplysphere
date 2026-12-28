@@ -1,0 +1,50 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SupplySphere Core Business API",
+    "version": "1.0.0",
+    "description": "Procurement, Warehouse, Inventory Ledger, BOM, Production Work Orders, Quality, Dispatch & Integrations REST API."
+  },
+  "servers": [{ "url": "http://localhost:4000", "description": "Local API" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    }
+  },
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/health": { "get": { "security": [], "summary": "Liveness check", "responses": { "200": { "description": "OK" } } } },
+    "/ready": { "get": { "security": [], "summary": "Readiness check including DB ping", "responses": { "200": { "description": "Ready" } } } },
+    "/metrics": { "get": { "security": [], "summary": "Prometheus metrics scrape endpoint", "responses": { "200": { "description": "Prometheus text format" } } } },
+    "/api/v1/auth/login": { "post": { "security": [], "summary": "Authenticate and issue JWT access + refresh tokens", "responses": { "200": { "description": "Tokens issued" }, "401": { "description": "Invalid credentials" } } } },
+    "/api/v1/auth/refresh": { "post": { "security": [], "summary": "Rotate refresh token with reuse detection", "responses": { "200": { "description": "New token pair" } } } },
+    "/api/v1/auth/logout": { "post": { "summary": "Revoke refresh token family", "responses": { "200": { "description": "Logged out" } } } },
+    "/api/v1/suppliers": { "get": { "summary": "List suppliers (scoped for supplier role)", "responses": { "200": { "description": "Paged suppliers" } } }, "post": { "summary": "Create supplier", "responses": { "201": { "description": "Created" } } } },
+    "/api/v1/purchase-orders": { "get": { "summary": "List POs (supplier portal scoped)", "responses": { "200": { "description": "Paged POs" } } }, "post": { "summary": "Create PO (idempotent)", "responses": { "201": { "description": "Created" } } } },
+    "/api/v1/purchase-orders/{id}/approve": { "post": { "summary": "Approve PO within role approval limit", "responses": { "200": { "description": "Approved" }, "403": { "description": "Exceeds approval limit" } } } },
+    "/api/v1/purchase-orders/{id}/acknowledge": { "post": { "summary": "Supplier acknowledges approved PO", "responses": { "200": { "description": "Acknowledged" } } } },
+    "/api/v1/goods-receipts": { "post": { "summary": "Post idempotent Goods Receipt with UOM conversion", "responses": { "201": { "description": "Posted" }, "200": { "description": "Idempotent replay" }, "409": { "description": "Over-receipt conflict" } } } },
+    "/api/v1/warehouses": { "get": { "summary": "List warehouses and storage bins", "responses": { "200": { "description": "Warehouses" } } } },
+    "/api/v1/inventory/balances": { "get": { "summary": "Query materialized stock balances", "responses": { "200": { "description": "Balances" } } } },
+    "/api/v1/inventory/ledger": { "get": { "summary": "Query immutable append-only ledger", "responses": { "200": { "description": "Ledger entries" } } } },
+    "/api/v1/inventory/reconcile": { "get": { "summary": "Compare stock balances against ledger sum", "responses": { "200": { "description": "Reconciliation report" } } } },
+    "/api/v1/inventory/adjustments": { "post": { "summary": "Request or auto-apply auditable stock adjustment", "responses": { "201": { "description": "Created" } } } },
+    "/api/v1/inventory/adjustments/{id}/approve": { "post": { "summary": "Approve escalated stock adjustment (segregation of duties)", "responses": { "200": { "description": "Approved & applied" } } } },
+    "/api/v1/batches/{codeOrId}/traceability": { "get": { "summary": "Full forward/backward batch genealogy", "responses": { "200": { "description": "Genealogy graph" } } } },
+    "/api/v1/boms": { "get": { "summary": "List versioned BOMs", "responses": { "200": { "description": "BOMs" } } }, "post": { "summary": "Create versioned BOM with cycle check", "responses": { "201": { "description": "Created" } } } },
+    "/api/v1/boms/{id}/validate": { "post": { "summary": "Validate BOM against released stock", "responses": { "200": { "description": "Validation result" } } } },
+    "/api/v1/work-orders": { "get": { "summary": "List work orders", "responses": { "200": { "description": "Work orders" } } }, "post": { "summary": "Create production work order", "responses": { "201": { "description": "Created" } } } },
+    "/api/v1/work-orders/{id}/reserve": { "post": { "summary": "Atomically reserve FIFO released raw materials", "responses": { "200": { "description": "Reserved" }, "409": { "description": "Insufficient released stock" } } } },
+    "/api/v1/work-orders/{id}/release": { "post": { "summary": "Release reserved work order to floor", "responses": { "200": { "description": "Released" } } } },
+    "/api/v1/work-orders/{id}/complete": { "post": { "summary": "Consume raw stock, produce FG batch, record genealogy", "responses": { "200": { "description": "Completed" } } } },
+    "/api/v1/quality/inspections": { "get": { "summary": "List inspections", "responses": { "200": { "description": "Inspections" } } }, "post": { "summary": "Record inspection & hold/release/reject batch", "responses": { "201": { "description": "Recorded" } } } },
+    "/api/v1/dispatches": { "get": { "summary": "List dispatches", "responses": { "200": { "description": "Dispatches" } } }, "post": { "summary": "Create/ship dispatch (enforces QC released gate)", "responses": { "201": { "description": "Dispatched" }, "409": { "description": "Blocked by QC hold" } } } },
+    "/api/v1/integrations/webhooks/supplier": { "post": { "security": [], "summary": "Receive HMAC-SHA256 verified supplier webhook", "responses": { "200": { "description": "Processed or duplicate" }, "401": { "description": "Invalid HMAC" } } } },
+    "/api/v1/integrations/shipping/labels": { "post": { "summary": "Book sandbox carrier label with retry/circuit breaker", "responses": { "201": { "description": "Label booked" } } } },
+    "/api/v1/integrations/barcode/scan": { "post": { "summary": "Parse & lookup SupplySphere QR/barcode", "responses": { "200": { "description": "Parsed payload" } } } },
+    "/api/v1/integrations/edi/items/import": { "post": { "summary": "CSV/EDI item import with row validation", "responses": { "200": { "description": "Import report" } } } },
+    "/api/v1/integrations/edi/items/export": { "get": { "summary": "Export items as CSV", "responses": { "200": { "description": "CSV text" } } } },
+    "/api/v1/jobs": { "get": { "summary": "List background jobs & DLQ", "responses": { "200": { "description": "Jobs" } } }, "post": { "summary": "Enqueue retry-safe job", "responses": { "201": { "description": "Enqueued" } } } },
+    "/api/v1/jobs/{id}/replay": { "post": { "summary": "Replay failed or dead-letter job", "responses": { "200": { "description": "Re-queued" } } } }
+  }
+}

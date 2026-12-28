@@ -1,0 +1,17 @@
+# Staging override: strict env, no host DB port exposed, adds Prometheus monitoring
+services:
+  api:
+    environment:
+      NODE_ENV: staging
+      APP_ENV: staging
+      LOG_LEVEL: info
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom_data:/prometheus
+    networks: [internal]
+    restart: unless-stopped
+volumes:
+  prom_data:

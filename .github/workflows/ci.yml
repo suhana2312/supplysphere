@@ -1,0 +1,60 @@
+name: SupplySphere CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  schema-and-secrets:
+    name: Schema Sequence & Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/validate_migrations.mjs
+      - run: node scripts/check_secrets.mjs
+
+  api-tests:
+    name: Core API & Concurrency Tests
+    runs-on: ubuntu-latest
+    needs: schema-and-secrets
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/api/*.test.mjs
+      - run: node scripts/run_incident_simulation.mjs
+
+  python-services:
+    name: FastAPI Planning & Analytics Tests
+    runs-on: ubuntu-latest
+    needs: schema-and-secrets
+    strategy:
+      matrix:
+        service: [planning-service, analytics-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r services/${{ matrix.service }}/requirements.txt
+      - run: cd services/${{ matrix.service }} && pytest -v && python benchmark.py
+
+  docker-build:
+    name: Docker Build Verification
+    runs-on: ubuntu-latest
+    needs: [api-tests, python-services]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/docker/api.Dockerfile -t supplysphere/api:ci .
+      - run: docker build -f infra/docker/worker.Dockerfile -t supplysphere/worker:ci .
+      - run: docker build -f infra/docker/python.Dockerfile --build-arg SERVICE_DIR=services/planning-service --build-arg SERVICE_PORT=8001 -t supplysphere/planning:ci .
+      - run: docker build -f infra/docker/python.Dockerfile --build-arg SERVICE_DIR=services/analytics-service --build-arg SERVICE_PORT=8002 -t supplysphere/analytics:ci .

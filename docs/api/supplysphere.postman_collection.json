@@ -1,0 +1,73 @@
+{
+  "info": {
+    "name": "SupplySphere API Collection v1.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "planningUrl", "value": "http://localhost:8001" },
+    { "key": "analyticsUrl", "value": "http://localhost:8002" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health & Readiness",
+      "request": { "method": "GET", "url": "{{baseUrl}}/ready" }
+    },
+    {
+      "name": "Auth - Login (Finance Officer)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"finance@supplysphere.local\",\"password\":\"Supply@2026!\"}" },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "Procurement - List Purchase Orders",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/purchase-orders"
+      }
+    },
+    {
+      "name": "Inventory - Reconcile Balances vs Ledger",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/inventory/reconcile"
+      }
+    },
+    {
+      "name": "Integrations - Scan Barcode",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"code\":\"SS|SKU:RM-STL-001|LOT:LOT-STL-2026-001|QTY:10|UOM:kg\"}" },
+        "url": "{{baseUrl}}/api/v1/integrations/barcode/scan"
+      }
+    },
+    {
+      "name": "Planning - Run MRP Explosion",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"horizon_days\":30,\"demand_orders\":[{\"order_id\":\"SO-1\",\"finished_sku\":\"FG-GBX-100\",\"quantity\":10,\"due_in_days\":10}],\"bom_map\":{\"FG-GBX-100\":[{\"sku\":\"RM-STL-001\",\"qty_per_parent\":10,\"uom\":\"kg\",\"base_uom\":\"kg\",\"scrap_factor_pct\":5}]},\"inventory\":[{\"sku\":\"RM-STL-001\",\"on_hand_qty\":100,\"reserved_qty\":0,\"on_order_qty\":0,\"lead_time_days\":12,\"safety_stock\":20,\"unit_cost\":4.5}]}" },
+        "url": "{{planningUrl}}/api/v1/mrp/run"
+      }
+    },
+    {
+      "name": "Analytics - Supplier Scorecard",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "[{\"supplier_code\":\"SUP-APEX\",\"supplier_name\":\"Apex Precision Metals\",\"promised_date\":\"2026-04-10\",\"delivered_date\":\"2026-04-09\",\"ordered_qty\":100,\"received_qty\":100,\"defective_qty\":0}]" },
+        "url": "{{analyticsUrl}}/api/v1/analytics/supplier-performance"
+      }
+    }
+  ]
+}

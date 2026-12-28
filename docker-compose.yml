@@ -1,0 +1,112 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-supplysphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-supplysphere}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-supplysphere}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    env_file: .env
+    environment:
+      DB_DRIVER: postgres
+      DATABASE_URL: postgresql://${POSTGRES_USER:-supplysphere}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-supplysphere}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      PLANNING_SERVICE_URL: http://planning:8001
+      ANALYTICS_SERVICE_URL: http://analytics:8002
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports:
+      - "4000:4000"
+    networks: [internal, edge]
+    restart: unless-stopped
+
+  planning:
+    build:
+      context: .
+      dockerfile: infra/docker/python.Dockerfile
+      args:
+        SERVICE_DIR: services/planning-service
+        SERVICE_PORT: 8001
+    ports:
+      - "8001:8001"
+    networks: [internal, edge]
+    restart: unless-stopped
+
+  analytics:
+    build:
+      context: .
+      dockerfile: infra/docker/python.Dockerfile
+      args:
+        SERVICE_DIR: services/analytics-service
+        SERVICE_PORT: 8002
+    ports:
+      - "8002:8002"
+    networks: [internal, edge]
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/worker.Dockerfile
+    env_file: .env
+    environment:
+      DB_DRIVER: postgres
+      DATABASE_URL: postgresql://${POSTGRES_USER:-supplysphere}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-supplysphere}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api/v1}
+      NEXT_PUBLIC_PLANNING_URL: ${NEXT_PUBLIC_PLANNING_URL:-http://localhost:8001/api/v1}
+      NEXT_PUBLIC_ANALYTICS_URL: ${NEXT_PUBLIC_ANALYTICS_URL:-http://localhost:8002/api/v1}
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    networks: [edge]
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  redis_data:
+
+networks:
+  internal:
+    internal: true
+  edge:

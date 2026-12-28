@@ -1,0 +1,14 @@
+# SupplySphere Domain Ownership (Assessment 10)
+# Protected branches require CODEOWNERS approval for critical ledger & migration paths.
+
+*                                           @supplysphere-leads
+/database/migrations/                       @supplysphere-dba @supplysphere-leads
+/database/rollbacks/                        @supplysphere-dba @supplysphere-leads
+/services/api/src/services/inventory*       @supplysphere-inventory-owners @supplysphere-dba
+/services/api/src/services/production*      @supplysphere-manufacturing-owners
+/services/api/src/services/procurement*     @supplysphere-procurement-owners
+/services/api/src/services/quality*         @supplysphere-quality-owners
+/services/planning-service/                 @supplysphere-planning-owners
+/services/analytics-service/                @supplysphere-analytics-owners
+/infra/                                     @supplysphere-platform-sre
+/.github/workflows/                         @supplysphere-platform-sre

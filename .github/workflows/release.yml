@@ -1,0 +1,29 @@
+name: Staging & Approval-Gated Production Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Run migration validator & deploy docker-compose.staging.yml"
+      - run: node scripts/validate_migrations.mjs
+
+  deploy-production:
+    name: Deploy to Production (Manual Approval Required)
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Take pre-migration backup via infra/scripts/backup.sh"
+      - run: echo "Apply sequential migrations & roll out docker-compose.prod.yml"
