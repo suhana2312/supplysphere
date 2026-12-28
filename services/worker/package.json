@@ -1,0 +1,16 @@
+{
+  "name": "@supplysphere/worker",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SupplySphere Asynchronous Background Job Worker (BullMQ/Redis + durable fallback)",
+  "main": "src/worker.mjs",
+  "scripts": {
+    "start": "node src/worker.mjs",
+    "dev": "node --watch src/worker.mjs"
+  },
+  "dependencies": {
+    "bullmq": "^5.34.0",
+    "ioredis": "^5.4.2",
+    "pg": "^8.13.1"
+  }
+}
