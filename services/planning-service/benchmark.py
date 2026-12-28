@@ -4,7 +4,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fastapi.testclient import TestClient
 from app.main import app
 
@@ -37,7 +37,7 @@ def run_benchmark():
         "passed": elapsed_ms < 250,
     }
     print(json.dumps(report, indent=2))
-    out = Path(__file__).resolve().parents[3] / "docs" / "evidence" / "benchmark-planning.json"
+    out = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "benchmark-planning.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2))
 

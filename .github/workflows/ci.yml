@@ -46,7 +46,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r services/${{ matrix.service }}/requirements.txt
-      - run: cd services/${{ matrix.service }} && pytest -v && python benchmark.py
+      - run: cd services/${{ matrix.service }} && python -m pytest -v && python benchmark.py
 
   docker-build:
     name: Docker Build Verification
