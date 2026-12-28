@@ -5,6 +5,57 @@ import { assertWarehouseAccess, writeAudit } from '../middleware/auth.mjs';
 
 export function createDispatchService(db) {
   return {
+    async updateDispatchStatus(dispatchId, body, req) {
+      const nextStatus = String(body?.status || '').trim();
+      const ALLOWED = {
+        draft: ['ready', 'cancelled'],
+        ready: ['shipped', 'cancelled'],
+        shipped: ['delivered'],
+      };
+      return db.transaction(() => {
+        const dsp = db.get('SELECT * FROM dispatches WHERE id = ?', [dispatchId]);
+        if (!dsp) throw errors.notFound('Dispatch not found');
+        if (!ALLOWED[dsp.status] || !ALLOWED[dsp.status].includes(nextStatus)) {
+          throw errors.conflict(`Invalid dispatch state transition '${dsp.status}' -> '${nextStatus}'`);
+        }
+        assertWarehouseAccess(req.user, dsp.warehouse_id, 'operate');
+        const now = new Date().toISOString();
+        let tracking = dsp.tracking_number;
+
+        if (nextStatus === 'shipped' && dsp.status !== 'shipped') {
+          const lines = db.all('SELECT * FROM dispatch_lines WHERE dispatch_id = ?', [dispatchId]);
+          for (const line of lines) {
+            const batch = db.get('SELECT * FROM batches WHERE id = ?', [line.batch_id]);
+            if (!batch || batch.quality_status !== 'released') {
+              throw errors.conflict(`Quality gate blocked shipment: batch ${batch?.batch_code} is '${batch?.quality_status}'`);
+            }
+            const bal = db.get('SELECT * FROM stock_balances WHERE batch_id = ? LIMIT 1', [line.batch_id]);
+            if (!bal || roundQty(bal.on_hand_qty - bal.reserved_qty) < line.qty - 0.0001) {
+              throw errors.conflict(`Insufficient available stock for batch ${batch.batch_code}`);
+            }
+            const nextOnHand = roundQty(bal.on_hand_qty - line.qty);
+            db.run('UPDATE stock_balances SET on_hand_qty = ?, version = version + 1, updated_at = ? WHERE id = ?', [nextOnHand, now, bal.id]);
+            db.run('UPDATE batches SET remaining_qty = ? WHERE id = ?', [nextOnHand, batch.id]);
+            db.run(
+              `INSERT INTO inventory_ledger (entry_uuid, item_id, warehouse_id, bin_id, batch_id, movement_type, qty_delta, reserved_delta, balance_after, unit_cost, reference_type, reference_id, reason, actor_id, created_at)
+               VALUES (?, ?, ?, ?, ?, 'dispatch_out', ?, 0, ?, ?, 'dispatch', ?, ?, ?, ?)`,
+              [crypto.randomUUID(), batch.item_id, bal.warehouse_id, bal.bin_id, batch.id, -line.qty, nextOnHand, batch.unit_cost, dispatchId, `Dispatched ${dsp.dispatch_number}`, req.user.id, now]
+            );
+          }
+          tracking = tracking || body.trackingNumber || `TRK-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+          db.run("UPDATE dispatches SET status = 'shipped', tracking_number = ?, shipped_at = ? WHERE id = ?", [tracking, now, dispatchId]);
+        } else if (nextStatus === 'delivered') {
+          db.run("UPDATE dispatches SET status = 'delivered', delivered_at = ? WHERE id = ?", [now, dispatchId]);
+        } else {
+          db.run('UPDATE dispatches SET status = ? WHERE id = ?', [nextStatus, dispatchId]);
+        }
+        const updated = db.get('SELECT * FROM dispatches WHERE id = ?', [dispatchId]);
+        updated.lines = db.all('SELECT * FROM dispatch_lines WHERE dispatch_id = ?', [dispatchId]);
+        writeAudit(db, { req, action: `dispatch.${nextStatus}`, entityType: 'dispatch', entityId: dispatchId, beforeState: { status: dsp.status }, afterState: { status: nextStatus, tracking } });
+        return updated;
+      });
+    },
+
     listDispatches(query) {
       const { page, limit, offset } = parsePagination(query);
       const where = query.status ? 'WHERE d.status = ?' : '';

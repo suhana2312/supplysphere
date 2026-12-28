@@ -13,6 +13,107 @@ export function createInventoryService(db) {
       return whs;
     },
 
+    createWarehouse(body, req) {
+      requireFields(body, ['code', 'name', 'type']);
+      const allowed = ['raw_material', 'wip', 'finished_goods', 'quarantine', 'general'];
+      if (!allowed.includes(body.type)) throw errors.validation(`type must be one of: ${allowed.join(', ')}`);
+      const plant = body.plantId
+        ? db.get('SELECT id FROM plants WHERE id = ?', [body.plantId])
+        : db.get('SELECT id FROM plants LIMIT 1');
+      if (!plant) throw errors.notFound('Plant not found');
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      db.run(
+        `INSERT INTO warehouses (id, plant_id, code, name, type, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+        [id, plant.id, String(body.code).trim().toUpperCase(), String(body.name).trim(), body.type, now, now]
+      );
+      const created = db.get('SELECT * FROM warehouses WHERE id = ?', [id]);
+      writeAudit(db, { req, action: 'warehouse.create', entityType: 'warehouse', entityId: id, afterState: created });
+      return created;
+    },
+
+    createBin(warehouseId, body, req) {
+      requireFields(body, ['code', 'zone', 'rack', 'level', 'capacityQty']);
+      const wh = db.get('SELECT * FROM warehouses WHERE id = ?', [warehouseId]);
+      if (!wh) throw errors.notFound('Warehouse not found');
+      const id = crypto.randomUUID();
+      const cap = assertPositiveNumber(body.capacityQty, 'capacityQty');
+      db.run(
+        `INSERT INTO storage_bins (id, warehouse_id, code, zone, rack, level, capacity_qty, is_quarantine, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        [id, warehouseId, String(body.code).trim().toUpperCase(), body.zone, body.rack, body.level, cap, body.isQuarantine ? 1 : 0]
+      );
+      const created = db.get('SELECT * FROM storage_bins WHERE id = ?', [id]);
+      writeAudit(db, { req, action: 'bin.create', entityType: 'storage_bin', entityId: id, afterState: created });
+      return created;
+    },
+
+    listLowStockAlerts() {
+      const rows = db.all(
+        `SELECT i.id, i.sku, i.name, i.category, i.base_uom, i.reorder_point, i.safety_stock, i.unit_cost, i.lead_time_days,
+                COALESCE((SELECT SUM(sb.on_hand_qty - sb.reserved_qty)
+                          FROM stock_balances sb JOIN batches b ON b.id = sb.batch_id
+                          WHERE sb.item_id = i.id AND b.quality_status = 'released'), 0) AS available_released_qty
+         FROM items i WHERE i.is_active = 1 AND i.reorder_point > 0
+         ORDER BY i.sku`
+      );
+      return rows
+        .map((r) => ({
+          ...r,
+          available_released_qty: roundQty(r.available_released_qty),
+          deficit: roundQty(Math.max(0, r.reorder_point - r.available_released_qty)),
+          severity: r.available_released_qty <= r.safety_stock ? 'critical' : r.available_released_qty <= r.reorder_point ? 'warning' : 'ok',
+        }))
+        .filter((r) => r.severity !== 'ok');
+    },
+
+    listAdjustments(query) {
+      const where = query.status ? 'WHERE sa.status = ?' : '';
+      const params = query.status ? [query.status] : [];
+      return db.all(
+        `SELECT sa.*, i.sku, i.name AS item_name, b.batch_code, u.full_name AS requested_by_name, au.full_name AS approved_by_name
+         FROM stock_adjustments sa
+         JOIN items i ON i.id = sa.item_id
+         JOIN batches b ON b.id = sa.batch_id
+         JOIN users u ON u.id = sa.requested_by
+         LEFT JOIN users au ON au.id = sa.approved_by
+         ${where}
+         ORDER BY sa.created_at DESC LIMIT 100`,
+        params
+      );
+    },
+
+    rejectAdjustment(adjId, body, req) {
+      const adj = db.get('SELECT * FROM stock_adjustments WHERE id = ?', [adjId]);
+      if (!adj) throw errors.notFound('Stock adjustment not found');
+      if (adj.status !== 'pending_approval') throw errors.conflict(`Adjustment is already '${adj.status}'`);
+      const now = new Date().toISOString();
+      db.run("UPDATE stock_adjustments SET status = 'rejected', approved_by = ?, resolved_at = ? WHERE id = ?", [req.user.id, now, adjId]);
+      const updated = db.get('SELECT * FROM stock_adjustments WHERE id = ?', [adjId]);
+      writeAudit(db, { req, action: 'stock_adjustment.reject', entityType: 'stock_adjustment', entityId: adjId, beforeState: adj, afterState: { ...updated, reason: body?.reason || '' } });
+      return updated;
+    },
+
+    listBatches(query) {
+      const clauses = [];
+      const params = [];
+      if (query.qualityStatus) { clauses.push('b.quality_status = ?'); params.push(query.qualityStatus); }
+      if (query.itemId) { clauses.push('b.item_id = ?'); params.push(query.itemId); }
+      const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      return db.all(
+        `SELECT b.*, i.sku, i.name AS item_name, w.code AS warehouse_code, bin.code AS bin_code,
+                COALESCE((SELECT sb.on_hand_qty - sb.reserved_qty FROM stock_balances sb WHERE sb.batch_id = b.id LIMIT 1), 0) AS available_qty
+         FROM batches b
+         JOIN items i ON i.id = b.item_id
+         JOIN warehouses w ON w.id = b.warehouse_id
+         JOIN storage_bins bin ON bin.id = b.bin_id
+         ${where}
+         ORDER BY b.received_at DESC LIMIT 200`,
+        params
+      );
+    },
+
     listItems(query) {
       const { page, limit, offset } = parsePagination(query);
       const where = query.category ? 'WHERE category = ?' : '';

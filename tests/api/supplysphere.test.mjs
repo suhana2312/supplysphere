@@ -352,4 +352,103 @@ describe('SupplySphere Core API, Auth, Concurrency, Workflow & Integrations', ()
     assert.equal(replayed.status, 200);
     assert.equal(replayed.json.data.status, 'pending');
   });
+
+  it('supports supplier edit/history, PO edit/reject, damaged GRN quarantine, and low-stock alerts', async () => {
+    const proc = await ctx.login('procurement@supplysphere.local');
+    const wh = await ctx.login('warehouse@supplysphere.local');
+    const fin = await ctx.login('finance@supplysphere.local');
+
+    // Supplier edit + history
+    const supUpd = await ctx.req('PATCH', `/api/v1/suppliers/${SEED_IDS.supApex}`, { token: proc.accessToken, body: { leadTimeDays: 6, rating: 4.9 } });
+    assert.equal(supUpd.status, 200);
+    assert.equal(supUpd.json.data.lead_time_days, 6);
+
+    const hist = await ctx.req('GET', `/api/v1/suppliers/${SEED_IDS.supApex}/history`, { token: proc.accessToken });
+    assert.equal(hist.status, 200);
+    assert.ok(hist.json.data.purchaseOrderCount >= 1);
+
+    // PO edit & reject
+    const po = await ctx.req('POST', '/api/v1/purchase-orders', {
+      token: proc.accessToken,
+      body: { supplierId: SEED_IDS.supApex, warehouseId: SEED_IDS.whRaw, expectedDate: '2026-11-01', lines: [{ itemId: SEED_IDS.itemSteel, orderedQty: 50, uom: 'kg', unitPrice: 4.5 }] },
+    });
+    const poId = po.json.data.id;
+    const edited = await ctx.req('PATCH', `/api/v1/purchase-orders/${poId}`, { token: proc.accessToken, body: { notes: 'Updated spec' } });
+    assert.equal(edited.status, 200);
+    const rejected = await ctx.req('POST', `/api/v1/purchase-orders/${poId}/reject`, { token: fin.accessToken, body: { reason: 'Budget hold' } });
+    assert.equal(rejected.status, 200);
+    assert.equal(rejected.json.data.status, 'cancelled');
+
+    // Partial damaged GRN automatically splits damaged qty into QUARANTINE lot
+    const grn = await ctx.req('POST', '/api/v1/goods-receipts', {
+      token: wh.accessToken,
+      headers: { 'Idempotency-Key': 'idem-grn-dmg-1' },
+      body: { poId: SEED_IDS.poOpen, supplierDeliveryRef: 'DLV-DMG', lines: [{ poLineId: SEED_IDS.poLineSteel, binId: SEED_IDS.binRawA1, receivedQty: 20, damagedQty: 5, uom: 'kg', batchCode: 'LOT-DMG-TEST', autoRelease: true }] },
+    });
+    assert.equal(grn.status, 201);
+    assert.equal(grn.json.data.lines[0].goodBaseQty, 15);
+    assert.equal(grn.json.data.lines[0].damagedBaseQty, 5);
+    assert.equal(grn.json.data.lines[0].quarantineBatchCode, 'LOT-DMG-TEST-DMG');
+
+    const qBatch = ctx.db.get("SELECT quality_status, remaining_qty FROM batches WHERE batch_code = 'LOT-DMG-TEST-DMG'");
+    assert.equal(qBatch.quality_status, 'quarantine');
+    assert.equal(qBatch.remaining_qty, 5);
+
+    // Low-stock alerts (steel 115 < 200 reorder pt!)
+    const low = await ctx.req('GET', '/api/v1/inventory/low-stock', { token: proc.accessToken });
+    assert.equal(low.status, 200);
+    assert.ok(low.json.data.some((i) => i.sku === 'RM-STL-001'));
+  });
+
+  it('releases reservations cleanly on WO cancel, supports dispatch transitions, downtime, and 5-way race stress test', async () => {
+    const planner = await ctx.login('planner@supplysphere.local');
+    const qc = await ctx.login('quality@supplysphere.local');
+    const wh = await ctx.login('warehouse@supplysphere.local');
+    const fin = await ctx.login('finance@supplysphere.local');
+
+    // WO reserve -> cancel releases reserved stock back to zero
+    const woCancel = await ctx.req('POST', '/api/v1/work-orders', {
+      token: planner.accessToken,
+      body: { woNumber: 'WO-CANCEL-1', finishedItemId: SEED_IDS.itemGearbox, bomId: SEED_IDS.bomGearboxV1, workCenterId: SEED_IDS.wcCnc, warehouseId: SEED_IDS.whFg, plannedQty: 2, scheduledStart: '2026-06-01T08:00:00Z', scheduledEnd: '2026-06-02T17:00:00Z' },
+    });
+    assert.equal((await ctx.req('POST', `/api/v1/work-orders/${woCancel.json.data.id}/reserve`, { token: planner.accessToken })).status, 200);
+    assert.equal((await ctx.req('POST', `/api/v1/work-orders/${woCancel.json.data.id}/cancel`, { token: planner.accessToken, body: { reason: 'Customer deferred' } })).status, 200);
+    assert.equal(ctx.db.get('SELECT reserved_qty FROM stock_balances WHERE id = ?', [SEED_IDS.balSteel1]).reserved_qty, 0);
+
+    // 5-way concurrent WO race: 100 kg steel available, each WO needs 31.5 kg -> EXACTLY 3 succeed (94.5 kg) and 2 fail (409)!
+    const wos = await Promise.all(
+      [1, 2, 3, 4, 5].map(async (i) => {
+        const r = await ctx.req('POST', '/api/v1/work-orders', {
+          token: planner.accessToken,
+          body: { woNumber: `WO-5WAY-${i}`, finishedItemId: SEED_IDS.itemGearbox, bomId: SEED_IDS.bomGearboxV1, workCenterId: SEED_IDS.wcCnc, warehouseId: SEED_IDS.whFg, plannedQty: 3, scheduledStart: '2026-06-05T08:00:00Z', scheduledEnd: '2026-06-06T17:00:00Z' },
+        });
+        return r.json.data.id;
+      })
+    );
+    const race = await Promise.all(wos.map((id) => ctx.req('POST', `/api/v1/work-orders/${id}/reserve`, { token: planner.accessToken })));
+    assert.equal(race.filter((r) => r.status === 200).length, 3);
+    assert.equal(race.filter((r) => r.status === 409).length, 2);
+    const finalSteel = ctx.db.get('SELECT on_hand_qty, reserved_qty FROM stock_balances WHERE id = ?', [SEED_IDS.balSteel1]);
+    assert.ok(finalSteel.reserved_qty <= finalSteel.on_hand_qty);
+
+    // Dispatch state machine: ready -> shipped -> delivered
+    const rel = await ctx.req('POST', `/api/v1/work-orders/${wos[0]}/release`, { token: planner.accessToken });
+    assert.equal(rel.status, 200);
+    const done = await ctx.req('POST', `/api/v1/work-orders/${wos[0]}/complete`, { token: planner.accessToken, body: { producedQty: 3, scrapQty: 0, targetBinId: SEED_IDS.binFgB1, outputBatchCode: 'FG-STATE-1' } });
+    const fgId = done.json.data.outputBatch.id;
+    await ctx.req('POST', '/api/v1/quality/inspections', { token: qc.accessToken, body: { batchId: fgId, inspectionType: 'final', sampleSize: 3, defectCount: 0, disposition: 'passed' } });
+
+    const dsp = await ctx.req('POST', '/api/v1/dispatches', { token: wh.accessToken, body: { customerName: 'Beta Mfg', destination: 'Austin, TX', warehouseId: SEED_IDS.whFg, shipImmediately: false, lines: [{ batchId: fgId, qty: 2 }] } });
+    assert.equal(dsp.status, 201);
+    assert.equal(dsp.json.data.status, 'ready');
+    assert.equal((await ctx.req('PATCH', `/api/v1/dispatches/${dsp.json.data.id}/status`, { token: wh.accessToken, body: { status: 'shipped' } })).status, 200);
+    assert.equal((await ctx.req('PATCH', `/api/v1/dispatches/${dsp.json.data.id}/status`, { token: wh.accessToken, body: { status: 'delivered' } })).status, 200);
+
+    // Downtime + executive KPIs
+    assert.equal((await ctx.req('POST', '/api/v1/downtime', { token: planner.accessToken, body: { workCenterId: SEED_IDS.wcCnc, category: 'changeover', durationMinutes: 25, rootCause: 'Tool swap' } })).status, 201);
+    const sum = await ctx.req('GET', '/api/v1/dashboard/summary', { token: fin.accessToken });
+    assert.equal(sum.status, 200);
+    assert.ok(sum.json.data.downtimeMinutes >= 120);
+    assert.equal(sum.json.data.shippedDispatches, 1);
+  });
 });

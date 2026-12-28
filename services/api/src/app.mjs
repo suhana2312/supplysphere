@@ -90,6 +90,14 @@ export function buildApiApp(db) {
     sendSuccess(res, 201, procurement.createSupplier(req.body, req));
   });
 
+  app.patch('/api/v1/suppliers/:id', authMw, requireRoles('procurement_officer', 'finance_officer'), (req, res) => {
+    sendSuccess(res, 200, procurement.updateSupplier(req.params.id, req.body, req));
+  });
+
+  app.get('/api/v1/suppliers/:id/history', authMw, (req, res) => {
+    sendSuccess(res, 200, procurement.getSupplierHistory(req.params.id, req.user));
+  });
+
   // ---- Purchase Orders ----
   app.get('/api/v1/purchase-orders', authMw, (req, res) => {
     sendSuccess(res, 200, procurement.listPurchaseOrders(req.query, req.user));
@@ -104,8 +112,16 @@ export function buildApiApp(db) {
     sendSuccess(res, out.idempotentReplay ? 200 : 201, out.po, { idempotentReplay: out.idempotentReplay });
   });
 
+  app.patch('/api/v1/purchase-orders/:id', authMw, requireRoles('procurement_officer', 'production_planner', 'finance_officer'), async (req, res) => {
+    sendSuccess(res, 200, await procurement.updatePurchaseOrder(req.params.id, req.body, req));
+  });
+
   app.post('/api/v1/purchase-orders/:id/approve', authMw, requireRoles('procurement_officer', 'production_planner', 'finance_officer'), (req, res) => {
     sendSuccess(res, 200, procurement.approvePurchaseOrder(req.params.id, req));
+  });
+
+  app.post('/api/v1/purchase-orders/:id/reject', authMw, requireRoles('procurement_officer', 'finance_officer'), (req, res) => {
+    sendSuccess(res, 200, procurement.rejectPurchaseOrder(req.params.id, req.body, req));
   });
 
   app.post('/api/v1/purchase-orders/:id/acknowledge', authMw, requireRoles('supplier', 'procurement_officer'), (req, res) => {
@@ -113,6 +129,10 @@ export function buildApiApp(db) {
   });
 
   // ---- Goods Receipts (Idempotent) ----
+  app.get('/api/v1/goods-receipts', authMw, requireRoles('warehouse_operator', 'procurement_officer', 'quality_inspector', 'finance_officer'), (req, res) => {
+    sendSuccess(res, 200, procurement.listGoodsReceipts(req.query));
+  });
+
   app.post('/api/v1/goods-receipts', authMw, requireRoles('warehouse_operator', 'finance_officer'), async (req, res) => {
     const out = await procurement.receiveGoods(req.body, req);
     sendSuccess(res, out.idempotentReplay ? 200 : 201, out.grn, { idempotentReplay: out.idempotentReplay });
@@ -121,6 +141,30 @@ export function buildApiApp(db) {
   // ---- Warehouses, Items, Inventory Ledger & Balances ----
   app.get('/api/v1/warehouses', authMw, requireRoles('warehouse_operator', 'production_planner', 'procurement_officer', 'quality_inspector', 'finance_officer'), (_req, res) => {
     sendSuccess(res, 200, inventory.listWarehouses());
+  });
+
+  app.post('/api/v1/warehouses', authMw, requireRoles('finance_officer', 'warehouse_operator'), (req, res) => {
+    sendSuccess(res, 201, inventory.createWarehouse(req.body, req));
+  });
+
+  app.post('/api/v1/warehouses/:id/bins', authMw, requireRoles('finance_officer', 'warehouse_operator'), (req, res) => {
+    sendSuccess(res, 201, inventory.createBin(req.params.id, req.body, req));
+  });
+
+  app.get('/api/v1/batches', authMw, requireRoles('warehouse_operator', 'production_planner', 'procurement_officer', 'quality_inspector', 'finance_officer'), (req, res) => {
+    sendSuccess(res, 200, inventory.listBatches(req.query));
+  });
+
+  app.get('/api/v1/inventory/low-stock', authMw, requireRoles('warehouse_operator', 'production_planner', 'procurement_officer', 'finance_officer'), (_req, res) => {
+    sendSuccess(res, 200, inventory.listLowStockAlerts());
+  });
+
+  app.get('/api/v1/inventory/adjustments', authMw, requireRoles('warehouse_operator', 'production_planner', 'finance_officer'), (req, res) => {
+    sendSuccess(res, 200, inventory.listAdjustments(req.query));
+  });
+
+  app.post('/api/v1/inventory/adjustments/:id/reject', authMw, requireRoles('production_planner', 'finance_officer'), (req, res) => {
+    sendSuccess(res, 200, inventory.rejectAdjustment(req.params.id, req.body, req));
   });
 
   app.get('/api/v1/items', authMw, (req, res) => {
@@ -156,13 +200,29 @@ export function buildApiApp(db) {
     sendSuccess(res, 200, inventory.getBatchTraceability(req.params.codeOrId));
   });
 
-  // ---- BOMs & Production Work Orders ----
+  // ---- BOMs, Work Centers, Downtime & Production Work Orders ----
+  app.get('/api/v1/work-centers', authMw, (_req, res) => {
+    sendSuccess(res, 200, production.listWorkCenters());
+  });
+
+  app.get('/api/v1/downtime', authMw, (_req, res) => {
+    sendSuccess(res, 200, production.listDowntimeEvents());
+  });
+
+  app.post('/api/v1/downtime', authMw, requireRoles('production_planner', 'warehouse_operator', 'finance_officer'), (req, res) => {
+    sendSuccess(res, 201, production.recordDowntimeEvent(req.body, req));
+  });
+
   app.get('/api/v1/boms', authMw, (_req, res) => {
     sendSuccess(res, 200, production.listBoms());
   });
 
   app.post('/api/v1/boms', authMw, requireRoles('production_planner', 'finance_officer'), (req, res) => {
     sendSuccess(res, 201, production.createBom(req.body, req));
+  });
+
+  app.post('/api/v1/boms/:id/activate', authMw, requireRoles('production_planner', 'finance_officer'), (req, res) => {
+    sendSuccess(res, 200, production.activateBom(req.params.id, req));
   });
 
   app.post('/api/v1/boms/:id/validate', authMw, requireRoles('production_planner', 'finance_officer'), (req, res) => {
@@ -184,6 +244,10 @@ export function buildApiApp(db) {
 
   app.post('/api/v1/work-orders/:id/release', authMw, requireRoles('production_planner'), (req, res) => {
     sendSuccess(res, 200, production.releaseWorkOrder(req.params.id, req));
+  });
+
+  app.post('/api/v1/work-orders/:id/cancel', authMw, requireRoles('production_planner', 'finance_officer'), async (req, res) => {
+    sendSuccess(res, 200, await production.cancelWorkOrder(req.params.id, req.body, req));
   });
 
   app.post('/api/v1/work-orders/:id/complete', authMw, requireRoles('production_planner', 'warehouse_operator'), async (req, res) => {
@@ -209,7 +273,15 @@ export function buildApiApp(db) {
     sendSuccess(res, out.idempotentReplay ? 200 : 201, out.dispatch, { idempotentReplay: out.idempotentReplay });
   });
 
+  app.patch('/api/v1/dispatches/:id/status', authMw, requireRoles('warehouse_operator', 'finance_officer'), async (req, res) => {
+    sendSuccess(res, 200, await dispatch.updateDispatchStatus(req.params.id, req.body, req));
+  });
+
   // ---- Integrations: Webhooks, Mock Carrier, Barcode/QR, CSV/EDI ----
+  app.get('/api/v1/integrations/webhooks', authMw, requireRoles('finance_officer', 'procurement_officer'), (_req, res) => {
+    const rows = db.all('SELECT id, provider, event_id, event_type, signature_valid, status, received_at FROM webhook_events ORDER BY received_at DESC LIMIT 50');
+    sendSuccess(res, 200, rows);
+  });
   app.post('/api/v1/integrations/webhooks/supplier', (req, res) => {
     sendSuccess(res, 200, integrations.handleSupplierWebhook(req.rawBody || JSON.stringify(req.body), req.body, req.headers, req));
   });
@@ -253,20 +325,45 @@ export function buildApiApp(db) {
   });
 
   app.get('/api/v1/dashboard/summary', authMw, (_req, res) => {
+    const totalSuppliers = db.get('SELECT COUNT(*) AS cnt FROM suppliers').cnt;
+    const totalPos = db.get('SELECT COUNT(*) AS cnt FROM purchase_orders').cnt;
+    const pendingPoApprovals = db.get("SELECT COUNT(*) AS cnt FROM purchase_orders WHERE status = 'pending_approval'").cnt;
+    const pendingAdjApprovals = db.get("SELECT COUNT(*) AS cnt FROM stock_adjustments WHERE status = 'pending_approval'").cnt;
     const openPos = db.get("SELECT COUNT(*) AS cnt, COALESCE(SUM(total_amount),0) AS val FROM purchase_orders WHERE status IN ('approved','acknowledged','partially_received')");
-    const activeWos = db.get("SELECT COUNT(*) AS cnt FROM work_orders WHERE status IN ('planned','reserved','released','in_progress')");
-    const holdBatches = db.get("SELECT COUNT(*) AS cnt FROM batches WHERE quality_status IN ('hold','quarantine','pending')");
+    const activeWos = db.get("SELECT COUNT(*) AS cnt FROM work_orders WHERE status IN ('planned','reserved','released','in_progress')").cnt;
+    const completedWos = db.get("SELECT COUNT(*) AS cnt, COALESCE(SUM(produced_qty),0) AS produced, COALESCE(SUM(scrap_qty),0) AS scrap FROM work_orders WHERE status IN ('completed','closed')");
+    const holdBatches = db.get("SELECT COUNT(*) AS cnt FROM batches WHERE quality_status IN ('hold','quarantine','pending')").cnt;
+    const qcTotals = db.get("SELECT COALESCE(SUM(sample_size),0) AS samples, COALESCE(SUM(defect_count),0) AS defects FROM quality_inspections");
     const invVal = db.get("SELECT COALESCE(SUM(sb.on_hand_qty * i.unit_cost), 0) AS val FROM stock_balances sb JOIN items i ON i.id = sb.item_id");
-    const dispatches = db.get("SELECT COUNT(*) AS cnt FROM dispatches WHERE status IN ('shipped','delivered')");
-    const deadLetters = db.get("SELECT COUNT(*) AS cnt FROM job_queue WHERE status = 'dead_letter'");
+    const lowStock = inventory.listLowStockAlerts();
+    const dispatches = db.get("SELECT COUNT(*) AS cnt FROM dispatches WHERE status IN ('shipped','delivered')").cnt;
+    const totalDispatches = db.get('SELECT COUNT(*) AS cnt FROM dispatches').cnt;
+    const downtimeMin = db.get('SELECT COALESCE(SUM(duration_minutes),0) AS mins FROM downtime_events').mins;
+    const deadLetters = db.get("SELECT COUNT(*) AS cnt FROM job_queue WHERE status = 'dead_letter'").cnt;
+    const rejectionRatePct = qcTotals.samples > 0 ? Number(((qcTotals.defects / qcTotals.samples) * 100).toFixed(2)) : 0;
+    const yieldBase = completedWos.produced + completedWos.scrap;
+    const productionYieldPct = yieldBase > 0 ? Number(((completedWos.produced / yieldBase) * 100).toFixed(2)) : 100;
+    const fulfillmentRatePct = totalDispatches > 0 ? Number(((dispatches / totalDispatches) * 100).toFixed(2)) : 100;
+
     sendSuccess(res, 200, {
+      totalSuppliers,
+      totalPurchaseOrders: totalPos,
+      pendingApprovals: pendingPoApprovals + pendingAdjApprovals,
+      pendingPoApprovals,
+      pendingAdjApprovals,
       openPurchaseOrders: openPos.cnt,
       openPoValueUsd: Number(openPos.val.toFixed(2)),
-      activeWorkOrders: activeWos.cnt,
-      batchesPendingOrHold: holdBatches.cnt,
+      activeWorkOrders: activeWos,
+      completedWorkOrders: completedWos.cnt,
+      batchesPendingOrHold: holdBatches,
       inventoryValueUsd: Number(invVal.val.toFixed(2)),
-      shippedDispatches: dispatches.cnt,
-      deadLetterJobs: deadLetters.cnt,
+      lowStockItems: lowStock.length,
+      shippedDispatches: dispatches,
+      qualityRejectionRatePct: rejectionRatePct,
+      productionYieldPct,
+      fulfillmentRatePct,
+      downtimeMinutes: downtimeMin,
+      deadLetterJobs: deadLetters,
     });
   });
 

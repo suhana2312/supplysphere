@@ -1,21 +1,21 @@
-# SupplySphere — 15 Mandatory Assessments Index
+# SupplySphere — Full Project Audit & 15-Assessment Matrix (v1.1.0)
 
-| # | Assessment | Key Implementation Paths | Verification / Evidence |
-|---|---|---|---|
-| **01** | Manufacturing Frontend | `apps/web/src/app/page.tsx`, `components/ui.tsx`, `lib/schemas.ts`, `lib/api-client.ts` | `apps/web/src/__tests__/schemas.test.ts`, `tests/e2e/supplysphere.spec.ts` |
-| **02** | Manufacturing Backend APIs | `services/api/src/app.mjs`, `services/api/src/services/*.mjs` | `tests/api/supplysphere.test.mjs`, `docs/evidence/test-report-api.txt` |
-| **03** | Supply Chain Database | `database/migrations/001..006.sql`, `database/rollbacks/`, `services/api/src/db/` | `scripts/validate_migrations.mjs`, ledger immutability & constraint tests |
-| **04** | Industrial Authorization | `services/api/src/middleware/auth.mjs`, `services/api/src/services/auth.service.mjs` | Refresh rotation/reuse tests, supplier scoping, PO & adjustment approval-limit tests |
-| **05** | Python MRP & Planning | `services/planning-service/app/main.py` | `test_planning.py` (9/9 passed), `benchmark-planning.json` (184.68 ms) |
-| **06** | FastAPI Operations Analytics | `services/analytics-service/app/main.py` | `test_analytics.py` (7/7 passed), `benchmark-analytics.json` (175.33 ms) |
-| **07** | Production Workflow Engine | `services/api/src/services/production.service.mjs`, `quality.service.mjs`, `dispatch.service.mjs` | Full WO reserve→release→complete→QC release→dispatch & traceability tests |
-| **08** | Supply Chain Integrations | `services/api/src/services/integrations.service.mjs` | HMAC webhook, replay dedup, mock carrier retry, barcode parser, CSV/EDI import tests |
-| **09** | Docker Manufacturing Stack | `infra/docker/*.Dockerfile`, `docker-compose.yml`, `staging`, `prod` | Multi-stage non-root Dockerfiles, healthchecks, named volumes |
-| **10** | Git Domain Governance | `.github/CODEOWNERS`, `PULL_REQUEST_TEMPLATE.md`, `docs/git-governance.md` | Conventional commit history, migration validator, release tag `v1.0.0` |
-| **11** | Manufacturing CI/CD | `.github/workflows/ci.yml`, `security.yml`, `release.yml` | Automated tests, schema/secret checks, non-root check, approval-gated prod release |
-| **12** | Inventory & Production Testing | `tests/api/supplysphere.test.mjs` | Concurrent reservation (`Promise.all`), BOM math, UOM conv, duplicate GRN, genealogy, QC hold |
-| **13** | Manufacturing API Docs | `docs/api/openapi.json`, `docs/api/supplysphere.postman_collection.json` | Complete REST + FastAPI OpenAPI 3.1 contracts & Postman v2.1 collection |
-| **14** | Manufacturing Deployment | `infra/nginx/nginx.conf`, `infra/prometheus/`, `infra/scripts/backup.sh`, `restore.sh`, `docs/deployment.md` | Private internal network, TLS reverse proxy, Prometheus alerts, SHA-256 backups |
-| **15** | Manufacturing Incident Simulation | `docs/incidents/runbooks.md`, `scripts/run_incident_simulation.mjs` | `docs/evidence/incident-simulation-report.json` (all 6 incidents verified) |
+| # | Assessment | Audit Status Before Upgrade | Upgraded Implementation | Verification / Evidence |
+|---|---|---|---|---|
+| **01** | Manufacturing Frontend | Partial (read-only horizontal tabs) | **Complete** — Enterprise sidebar ERP (`apps/web/src/components/modules/*.tsx`) with mobile drawer, modals, confirmation dialogs, toasts, skeletons, search/sort/pagination, charts, and 1-click demo login | `tsc --noEmit` + `next build` green |
+| **02** | Manufacturing Backend APIs | Partial (missing edit/reject/history/low-stock/GRN list/dispatch status) | **Complete** — Added supplier edit & history, PO edit & reject, GRN list & damaged quarantine split, low-stock alerts, warehouse/bin creation, adjustment queue & reject, BOM activate, WO cancel & release, downtime CRUD, dispatch state machine, webhook log, executive KPIs | `tests/api/supplysphere.test.mjs` (**12/12 passed**) |
+| **03** | Supply Chain Database | Implemented | PostgreSQL 16 migrations `001`–`006`, paired rollbacks, append-only ledger trigger, CHECK/UNIQUE/FK constraints, `batch_genealogy`, ACID `node:sqlite` local driver | `validate_migrations.mjs` (**6/6 passed**) |
+| **04** | Industrial Authorization | Implemented | JWT + refresh-token rotation & reuse revocation, RBAC, warehouse scopes, supplier-portal scoping, PO & adjustment approval limits, SoD enforcement, audit trail UI | Auth, scoping & SoD API tests passed |
+| **05** | Python MRP & Planning | Partial (only MRP button in UI) | **Complete** — FastAPI MRP explosion, ROP/EOQ, SMA/WMA/Exp Forecast, Capacity Bottlenecks + full interactive UI workbench with explainable assumptions | `test_planning.py` (**9/9 passed**), `benchmark-planning.json` |
+| **06** | FastAPI Operations Analytics | Partial (only supplier button in UI) | **Complete** — Supplier scorecard, inventory aging, yield/FPY, OTIF, downtime Pareto/OEE + live Executive Dashboard bar charts | `test_analytics.py` (**7/7 passed**), `benchmark-analytics.json` |
+| **07** | Production Workflow Engine | Implemented | Atomic FIFO reserve, release, complete (FG batch pending QC), cancel (releases reserved stock), quality gate dispatch, `ready -> shipped -> delivered` state machine | Workflow + 5-way race stress test passed |
+| **08** | Supply Chain Integrations | Partial (UI lacked EDI/webhook/jobs) | **Complete** — HMAC-SHA256 webhooks viewer, sandbox carrier mock, barcode/QR scanner, CSV/EDI validator & import, job queue & DLQ replay console | Integration API tests passed |
+| **09** | Docker Manufacturing Stack | Implemented | Multi-stage non-root Dockerfiles, `docker-compose.yml`, `staging`, `prod` with healthchecks & persistent volumes | `infra/docker/`, `docker-compose*.yml` |
+| **10** | Git Domain Governance | Implemented | `CODEOWNERS`, PR template, migration validator, conventional commits, release tag `v1.0.0` / `v1.1.0` | `docs/git-governance.md` |
+| **11** | Manufacturing CI/CD | Implemented | GitHub Actions `ci.yml`, `security.yml`, approval-gated `release.yml` | `.github/workflows/` |
+| **12** | Inventory & Production Testing | Good (10 API tests) | **Upgraded (12 API tests + 16 pytest)** including **5-way concurrent WO race stress test**, damaged GRN quarantine, WO cancel release, PO edit/reject, dispatch state machine | `docs/evidence/test-report-*.txt` |
+| **13** | Manufacturing API Docs | Good | **Updated** OpenAPI 3.1 contract (`docs/api/openapi.json`) + Postman collection + live FastAPI `/docs` Swagger UI | `docs/api/`, live `/docs` |
+| **14** | Manufacturing Deployment | Implemented (permanent Vercel live!) | Vercel HTTPS production deployment for Web, API, Planning & Analytics + Nginx/Prometheus/Backup scripts for Docker VM prod | Live URLs verified **HTTP 200** |
+| **15** | Manufacturing Incident Simulation | Implemented | Runbooks + executable 6-scenario incident simulation suite | `incident-simulation-report.json` (**6/6 passed**) |
 
-> **Transparency Note:** See [docs/known-limitations.md](../known-limitations.md) for clearly disclosed local sandbox adapters and mocked external carriers.
+> **Transparency:** See [docs/known-limitations.md](../known-limitations.md) for disclosed mocks (shipping carrier, outbound email) and serverless demo SQLite persistence note.

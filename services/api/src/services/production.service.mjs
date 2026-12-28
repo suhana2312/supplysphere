@@ -39,6 +39,78 @@ export function createProductionService(db) {
   }
 
   return {
+    listWorkCenters() {
+      return db.all('SELECT * FROM work_centers ORDER BY code');
+    },
+
+    activateBom(bomId, req) {
+      const bom = db.get('SELECT * FROM boms WHERE id = ?', [bomId]);
+      if (!bom) throw errors.notFound('BOM not found');
+      if (bom.status === 'active') return bom;
+      db.run("UPDATE boms SET status = 'superseded' WHERE bom_code = ? AND id <> ? AND status = 'active'", [bom.bom_code, bomId]);
+      db.run("UPDATE boms SET status = 'active', approved_by = ? WHERE id = ?", [req.user.id, bomId]);
+      const updated = db.get('SELECT * FROM boms WHERE id = ?', [bomId]);
+      writeAudit(db, { req, action: 'bom.activate', entityType: 'bom', entityId: bomId, beforeState: bom, afterState: updated });
+      return updated;
+    },
+
+    async cancelWorkOrder(woId, body, req) {
+      return db.transaction(() => {
+        const wo = db.get('SELECT * FROM work_orders WHERE id = ?', [woId]);
+        if (!wo) throw errors.notFound('Work order not found');
+        if (['completed', 'closed', 'cancelled'].includes(wo.status)) {
+          throw errors.conflict(`Cannot cancel WO in status '${wo.status}'`);
+        }
+        const now = new Date().toISOString();
+        const activeRes = db.all("SELECT * FROM material_reservations WHERE work_order_id = ? AND status = 'active'", [woId]);
+        for (const res of activeRes) {
+          const bal = db.get('SELECT * FROM stock_balances WHERE id = ?', [res.stock_balance_id]);
+          const releaseQty = roundQty(res.reserved_qty - res.consumed_qty);
+          const nextReserved = roundQty(Math.max(0, Number(bal.reserved_qty) - releaseQty));
+          db.run('UPDATE stock_balances SET reserved_qty = ?, version = version + 1, updated_at = ? WHERE id = ?', [nextReserved, now, bal.id]);
+          db.run("UPDATE material_reservations SET status = 'released' WHERE id = ?", [res.id]);
+          db.run(
+            `INSERT INTO inventory_ledger (entry_uuid, item_id, warehouse_id, bin_id, batch_id, movement_type, qty_delta, reserved_delta, balance_after, unit_cost, reference_type, reference_id, reason, actor_id, created_at)
+             VALUES (?, ?, ?, ?, ?, 'reservation_release', 0, ?, ?, ?, 'work_order', ?, ?, ?, ?)`,
+            [crypto.randomUUID(), res.item_id, bal.warehouse_id, bal.bin_id, res.batch_id, -releaseQty, bal.on_hand_qty, 0, wo.id, `Released on WO cancel: ${body?.reason || 'cancelled'}`, req.user.id, now]
+          );
+        }
+        db.run("UPDATE work_orders SET status = 'cancelled', version = version + 1, updated_at = ? WHERE id = ?", [now, woId]);
+        const updated = db.get('SELECT * FROM work_orders WHERE id = ?', [woId]);
+        writeAudit(db, { req, action: 'wo.cancel', entityType: 'work_order', entityId: woId, beforeState: wo, afterState: { status: 'cancelled', releasedReservations: activeRes.length } });
+        return { workOrder: updated, releasedReservations: activeRes.length };
+      });
+    },
+
+    listDowntimeEvents() {
+      return db.all(
+        `SELECT de.*, wc.code AS work_center_code, wc.name AS work_center_name, u.full_name AS reported_by_name
+         FROM downtime_events de
+         JOIN work_centers wc ON wc.id = de.work_center_id
+         JOIN users u ON u.id = de.reported_by
+         ORDER BY de.started_at DESC LIMIT 100`
+      );
+    },
+
+    recordDowntimeEvent(body, req) {
+      requireFields(body, ['workCenterId', 'category', 'durationMinutes']);
+      const allowed = ['mechanical', 'electrical', 'material_shortage', 'changeover', 'quality_hold', 'planned_pm'];
+      if (!allowed.includes(body.category)) throw errors.validation(`Invalid category '${body.category}'`);
+      const mins = Math.max(0, Number(body.durationMinutes));
+      const now = new Date();
+      const start = body.startedAt || new Date(now.getTime() - mins * 60_000).toISOString();
+      const end = body.endedAt || now.toISOString();
+      const id = crypto.randomUUID();
+      db.run(
+        `INSERT INTO downtime_events (id, work_center_id, category, started_at, ended_at, duration_minutes, root_cause, reported_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, body.workCenterId, body.category, start, end, mins, String(body.rootCause || ''), req.user.id]
+      );
+      const created = db.get('SELECT * FROM downtime_events WHERE id = ?', [id]);
+      writeAudit(db, { req, action: 'downtime.create', entityType: 'downtime_event', entityId: id, afterState: created });
+      return created;
+    },
+
     listBoms() {
       const boms = db.all(
         `SELECT b.*, i.sku AS finished_sku, i.name AS finished_name
