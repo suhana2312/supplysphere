@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>SupplySphere — Project 15 Submission Report</title>
+<style>
+  @page { size: A4; margin: 10mm 12mm 11mm 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1e293b; font-size: 8.6pt; line-height: 1.38; margin: 0; }
+  h1, h2, h3 { margin: 0; color: #0f2847; }
+  h2 { font-size: 11.5pt; border-bottom: 2px solid #1d4f8a; padding-bottom: 3px; margin: 10px 0 6px 0; break-after: avoid; }
+  h3 { font-size: 9.2pt; margin: 8px 0 3px 0; color: #163f6f; break-after: avoid; }
+  p { margin: 4px 0 8px 0; }
+  a { color: #1d4f8a; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: 8.2pt; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; color: #0f2847; }
+  .cover { background: linear-gradient(135deg, #0f2847 0%, #1d4f8a 100%); color: #fff; padding: 26px 24px; border-radius: 8px; margin-bottom: 14px; }
+  .cover .eyebrow { font-size: 8pt; text-transform: uppercase; letter-spacing: 1.4px; color: #bfdbfe; font-weight: 700; }
+  .cover h1 { color: #fff; font-size: 24pt; margin-top: 6px; letter-spacing: -0.3px; }
+  .cover .subtitle { font-size: 11pt; color: #e0f2fe; margin-top: 4px; }
+  .cover .meta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.22); font-size: 8.5pt; color: #dbeafe; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px 0; }
+  .kpi { border: 1px solid #cbd5e1; border-left: 4px solid #1d4f8a; border-radius: 6px; padding: 8px 10px; background: #f8fafc; }
+  .kpi .lbl { font-size: 7.2pt; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; font-weight: 700; }
+  .kpi .val { font-size: 13.5pt; font-weight: 700; color: #0f2847; margin-top: 2px; }
+  .kpi .sub { font-size: 7.3pt; color: #64748b; }
+  .kpi.ok { border-left-color: #059669; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 8px 0; font-size: 7.7pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 3.5px 5.5px; text-align: left; vertical-align: top; }
+  th { background: #eef5fb; color: #0f2847; font-weight: 700; font-size: 7.6pt; text-transform: uppercase; letter-spacing: 0.3px; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 99px; font-size: 7pt; font-weight: 700; white-space: nowrap; }
+  .b-pass { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .b-mock { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px 11px; background: #f8fafc; break-inside: avoid; }
+  .box ul { margin: 4px 0 0 16px; padding: 0; font-size: 8.2pt; }
+  .box li { margin-bottom: 3px; }
+  .pb { page-break-before: always; }
+  .arch-wrap { border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; padding: 6px; margin: 4px 0 6px 0; break-inside: avoid; }
+  .arch-wrap svg { max-height: 135px; display: block; margin: 0 auto; }
+  .commit-list { font-family: Consolas, monospace; font-size: 7.2pt; background: #0f172a; color: #e2e8f0; padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; line-height: 1.38; }
+  .footer { margin-top: 10px; border-top: 1px solid #cbd5e1; padding-top: 5px; font-size: 7.3pt; color: #64748b; display: flex; justify-content: space-between; }
+  .note { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; padding: 7px 10px; border-radius: 5px; font-size: 8.1pt; color: #78350f; margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="eyebrow">Technical Skills Evaluation Cohort · Project 15 · Final Submission Report</div>
+  <h1>SupplySphere</h1>
+  <div class="subtitle">Procurement, Warehouse, Production Planning &amp; Quality Management Platform</div>
+  <div class="meta">
+    <span><strong>Version:</strong> v1.1.0 (Live Production)</span>
+    <span><strong>Assessments:</strong> 15 / 15 Completed &amp; Verified</span>
+    <span><strong>CI/CD:</strong> Passing (GitHub Actions + Docker)</span>
+    <span><strong>Date:</strong> December 28, 2026</span>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi ok"><div class="lbl">Assessments</div><div class="val">15 / 15</div><div class="sub">All mandatory exercises</div></div>
+  <div class="kpi ok"><div class="lbl">Automated Tests</div><div class="val">32 Passed</div><div class="sub">12 API + 16 pytest + 4 Zod</div></div>
+  <div class="kpi ok"><div class="lbl">Incident Sim</div><div class="val">6 / 6 Pass</div><div class="sub">Drift, WO, BOM, GRN, DLQ</div></div>
+  <div class="kpi ok"><div class="lbl">Security &amp; CI</div><div class="val">Green ✓</div><div class="sub">0 secrets · 4 Docker builds</div></div>
+</div>
+
+<h2>1. Live Public Links &amp; Demo Sign-In</h2>
+<table>
+  <thead>
+    <tr><th style="width:26%">Service / Resource</th><th style="width:46%">Public URL (No Login Required)</th><th style="width:28%">Purpose</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Web App (ERP UI)</strong></td><td><a href="https://supplysphere-web-mauve.vercel.app/">https://supplysphere-web-mauve.vercel.app/</a></td><td>Next.js 15 enterprise dashboard + 1-click login</td></tr>
+    <tr><td><strong>Core Business API</strong></td><td><a href="https://supplysphere-api-mu.vercel.app/health">https://supplysphere-api-mu.vercel.app/health</a></td><td>REST base: <code>/api/v1</code> · <code>/ready</code> · <code>/metrics</code></td></tr>
+    <tr><td><strong>MRP &amp; Planning API</strong></td><td><a href="https://supplysphere-planning.vercel.app/docs">https://supplysphere-planning.vercel.app/docs</a></td><td>FastAPI Swagger UI (MRP, ROP, Forecast, Cap)</td></tr>
+    <tr><td><strong>Operations Analytics</strong></td><td><a href="https://supplysphere-analytics.vercel.app/docs">https://supplysphere-analytics.vercel.app/docs</a></td><td>FastAPI Swagger UI (Scorecard, Aging, OEE)</td></tr>
+    <tr><td><strong>GitHub Repository</strong></td><td><a href="https://github.com/suhana2312/supplysphere">https://github.com/suhana2312/supplysphere</a></td><td>Public source, migrations, Docker &amp; CI (<code>v1.1.0</code>)</td></tr>
+    <tr><td><strong>GitHub Actions</strong></td><td><a href="https://github.com/suhana2312/supplysphere/actions">https://github.com/suhana2312/supplysphere/actions</a></td><td>CI tests, security scans, Docker &amp; release runs</td></tr>
+  </tbody>
+</table>
+
+<h3>Synthetic Demo Accounts (Password: <code>Supply@2026!</code> — also 1-click buttons on login page)</h3>
+<table>
+  <thead><tr><th>Role</th><th>Email</th><th>PO Approval Limit</th><th>Adjustment Limit</th><th>Portal Scope</th></tr></thead>
+  <tbody>
+    <tr><td>Finance Officer</td><td><code>finance@supplysphere.local</code></td><td>$500,000</td><td>$100,000</td><td>Full plant visibility &amp; executive approvals</td></tr>
+    <tr><td>Procurement Officer</td><td><code>procurement@supplysphere.local</code></td><td>$25,000</td><td>$0</td><td>Suppliers, POs, history &amp; webhooks</td></tr>
+    <tr><td>Production Planner</td><td><code>planner@supplysphere.local</code></td><td>$5,000</td><td>$1,000</td><td>BOMs, WOs, MRP, capacity &amp; downtime</td></tr>
+    <tr><td>Warehouse Operator</td><td><code>warehouse@supplysphere.local</code></td><td>$0</td><td>$500</td><td>Plant A warehouses (operate scope), GRN, dispatch</td></tr>
+    <tr><td>Quality Inspector</td><td><code>quality@supplysphere.local</code></td><td>$0</td><td>$0</td><td>Inspections, hold/release/quarantine/reject</td></tr>
+    <tr><td>Supplier (Apex / Nova)</td><td><code>supplier.apex@supplysphere.local</code></td><td>$0</td><td>$0</td><td>Strictly own supplier POs &amp; acknowledgement</td></tr>
+  </tbody>
+</table>
+
+<div class="pb"></div>
+<h2>2. System Architecture &amp; Technology Stack</h2>
+<div class="arch-wrap">
+  <svg width="100%" viewBox="0 0 740 165" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs><marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#475569"/></marker></defs>
+    <rect x="8" y="45" width="138" height="72" rx="8" fill="#eef5fb" stroke="#1d4f8a" stroke-width="1.5"/>
+    <text x="77" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="#0f2847">Next.js 15 ERP UI</text>
+    <text x="77" y="83" text-anchor="middle" font-size="8" fill="#475569">React 19 · TS · Tailwind</text>
+    <text x="77" y="96" text-anchor="middle" font-size="8" fill="#475569">TanStack Query · Zod</text>
+    <text x="77" y="109" text-anchor="middle" font-size="7.2" fill="#1d4f8a">Vercel HTTPS</text>
+
+    <rect x="195" y="10" width="158" height="60" rx="8" fill="#f0fdf4" stroke="#059669" stroke-width="1.5"/>
+    <text x="274" y="32" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">Core Business API</text>
+    <text x="274" y="46" text-anchor="middle" font-size="8" fill="#475569">Node.js · Express · REST /v1</text>
+    <text x="274" y="59" text-anchor="middle" font-size="7.2" fill="#059669">Auth · RBAC · Ledger · Tx</text>
+
+    <rect x="195" y="88" width="158" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+    <text x="274" y="108" text-anchor="middle" font-size="8.5" font-weight="700" fill="#92400e">FastAPI MRP &amp; Planning</text>
+
+    <rect x="195" y="128" width="158" height="32" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+    <text x="274" y="148" text-anchor="middle" font-size="8.5" font-weight="700" fill="#92400e">FastAPI Ops Analytics</text>
+
+    <rect x="415" y="10" width="145" height="60" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+    <text x="487" y="32" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">PostgreSQL 16</text>
+    <text x="487" y="46" text-anchor="middle" font-size="7.8" fill="#475569">6 migrations · triggers</text>
+    <text x="487" y="58" text-anchor="middle" font-size="7" fill="#64748b">(node:sqlite local/demo)</text>
+
+    <rect x="415" y="88" width="145" height="32" rx="6" fill="#fce7f3" stroke="#be185d" stroke-width="1.2"/>
+    <text x="487" y="108" text-anchor="middle" font-size="8.5" font-weight="700" fill="#9d174d">Redis 7 / BullMQ Worker</text>
+
+    <rect x="415" y="128" width="145" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+    <text x="487" y="148" text-anchor="middle" font-size="8.2" font-weight="700" fill="#334155">HMAC Webhooks &amp; EDI</text>
+
+    <rect x="598" y="25" width="134" height="114" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 2"/>
+    <text x="665" y="47" text-anchor="middle" font-size="9" font-weight="700" fill="#0f2847">Ops &amp; DevOps</text>
+    <text x="665" y="65" text-anchor="middle" font-size="7.8" fill="#475569">Docker + Compose</text>
+    <text x="665" y="80" text-anchor="middle" font-size="7.8" fill="#475569">Nginx TLS Proxy</text>
+    <text x="665" y="95" text-anchor="middle" font-size="7.8" fill="#475569">Prometheus Alerts</text>
+    <text x="665" y="110" text-anchor="middle" font-size="7.8" fill="#475569">SHA-256 Backups</text>
+    <text x="665" y="125" text-anchor="middle" font-size="7.8" fill="#475569">GitHub Actions CI/CD</text>
+
+    <line x1="146" y1="68" x2="194" y2="42" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+    <line x1="146" y1="84" x2="194" y2="104" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+    <line x1="146" y1="98" x2="194" y2="142" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+    <line x1="353" y1="40" x2="414" y2="40" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+    <line x1="353" y1="54" x2="414" y2="102" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+    <line x1="353" y1="62" x2="414" y2="142" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+  </svg>
+</div>
+
+<div class="grid2">
+  <div class="box">
+    <h3>Key Security &amp; Data Integrity Guarantees</h3>
+    <ul>
+      <li><strong>Append-only ledger:</strong> DB trigger forbids <code>UPDATE</code>/<code>DELETE</code> on <code>inventory_ledger</code>.</li>
+      <li><strong>Concurrency-safe reservations:</strong> Sorted deterministic locking inside atomic transactions; 5-way race stress test verified (3 succeed, 2 return <code>409</code>, zero negative/over-allocated stock).</li>
+      <li><strong>Idempotency:</strong> Unique keys on GRNs, webhooks, and jobs prevent duplicate posting on network retries.</li>
+      <li><strong>Auth &amp; SoD:</strong> Scrypt password hashing, HS256 JWT + refresh rotation with family revocation on replay, supplier scoping, approval limits, and self-approval block on escalated stock adjustments.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Core Manufacturing Workflows Delivered</h3>
+    <ul>
+      <li><strong>Procurement:</strong> Supplier registry, edit &amp; purchase history, PO create/edit/approve/reject/acknowledge.</li>
+      <li><strong>Receiving &amp; Inventory:</strong> Idempotent GRN, automatic damaged-qty quarantine split, UOM conversions, low-stock alerts, reconciliation check, warehouse/bins &amp; batch genealogy.</li>
+      <li><strong>Production &amp; Quality:</strong> Versioned BOMs with cycle checks, WO reserve → release → complete (FG enters pending QC) / cancel (releases stock), QC checklist hold/release gate, dispatch state machine.</li>
+      <li><strong>Integrations:</strong> HMAC-SHA256 webhooks, sandbox carrier retry/circuit breaker, barcode/QR scanner, CSV/EDI validator &amp; DLQ worker replay.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Technology Stack &amp; Service Ownership</h3>
+<table>
+  <thead><tr><th style="width:20%">Layer</th><th style="width:36%">Technology</th><th style="width:44%">Authoritative Ownership</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Frontend</strong></td><td>Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, TanStack Query, Zod</td><td>Role-based sidebar ERP dashboards, forms, validation, charts, barcode UI</td></tr>
+    <tr><td><strong>Core Backend</strong></td><td>Node.js 24, Express-compatible REST API, scrypt, HS256 JWT</td><td>Auth/RBAC, suppliers, POs, GRNs, ledger, BOMs, WOs, QC, dispatch, webhooks</td></tr>
+    <tr><td><strong>MRP Service</strong></td><td>Python 3, FastAPI, Pydantic v2, pytest, HTTPX</td><td>Stateless MRP explosion, ROP/EOQ, SMA/WMA/Exp forecast, capacity</td></tr>
+    <tr><td><strong>Analytics Service</strong></td><td>Python 3, FastAPI, Pydantic v2, pytest, HTTPX</td><td>Stateless supplier scorecards, aging, yield/FPY, OTIF, downtime/OEE</td></tr>
+    <tr><td><strong>Database</strong></td><td>PostgreSQL 16 (prod) / <code>node:sqlite</code> (local/demo)</td><td>System of record: 6 sequential migrations, triggers, constraints, genealogy</td></tr>
+    <tr><td><strong>Caching &amp; Jobs</strong></td><td>Redis 7, BullMQ / durable <code>job_queue</code> worker</td><td>Retry-safe async jobs, exponential backoff, DLQ &amp; manual replay</td></tr>
+    <tr><td><strong>DevOps &amp; Hosting</strong></td><td>Docker, Compose, Nginx TLS, Prometheus, GitHub Actions, Vercel</td><td>Automated CI, security scans, non-root containers, HTTPS hosting, backups</td></tr>
+  </tbody>
+</table>
+
+<h3>Core API Security &amp; Endpoint Summary</h3>
+<table>
+  <thead><tr><th style="width:24%">Domain</th><th style="width:44%">Representative Endpoints</th><th style="width:32%">Key Controls</th></tr></thead>
+  <tbody>
+    <tr><td>Auth &amp; Sessions</td><td><code>POST /auth/login</code>, <code>/refresh</code>, <code>/logout</code>, <code>GET /auth/me</code></td><td>Refresh rotation &amp; reuse family revoke</td></tr>
+    <tr><td>Procurement</td><td><code>/suppliers</code>, <code>/suppliers/:id/history</code>, <code>/purchase-orders/:id/approve|reject</code></td><td>Supplier scoping &amp; PO approval limits</td></tr>
+    <tr><td>Receiving &amp; Stock</td><td><code>/goods-receipts</code>, <code>/inventory/balances|ledger|low-stock|reconcile</code></td><td>Idempotency key, damaged quarantine</td></tr>
+    <tr><td>Production &amp; BOM</td><td><code>/boms/:id/validate|activate</code>, <code>/work-orders/:id/reserve|release|complete|cancel</code></td><td>FIFO locks, zero over-allocation</td></tr>
+    <tr><td>Quality &amp; Dispatch</td><td><code>/quality/inspections</code>, <code>/dispatches</code>, <code>PATCH /dispatches/:id/status</code></td><td>QC released gate blocks dispatch</td></tr>
+    <tr><td>Integrations &amp; Ops</td><td><code>/webhooks/supplier</code>, <code>/barcode/scan</code>, <code>/edi/items/import</code>, <code>/jobs/:id/replay</code></td><td>HMAC-SHA256, dedup, row validation</td></tr>
+  </tbody>
+</table>
+
+<div class="pb"></div>
+
+<h2>3. Complete 15 Mandatory Assessments Matrix</h2>
+<table>
+  <thead>
+    <tr><th style="width:5%">#</th><th style="width:24%">Assessment</th><th style="width:41%">Key Implementation Paths &amp; Deliverables</th><th style="width:20%">Verification</th><th style="width:10%">Status</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>01</td><td>Manufacturing Frontend</td><td><code>apps/web/src/app/page.tsx</code>, <code>components/modules/*.tsx</code>, <code>ui.tsx</code>, <code>schemas.ts</code> (sidebar ERP, modals, toasts, charts, mobile drawer)</td><td><code>tsc</code> + <code>next build</code> + live HTTPS 200</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>02</td><td>Manufacturing Backend APIs</td><td><code>services/api/src/app.mjs</code> &amp; modular services (procurement, inventory, production, quality, dispatch, integrations)</td><td>12/12 API tests + live login/KPI test</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>03</td><td>Supply Chain Database</td><td><code>database/migrations/001..006.sql</code>, paired <code>rollbacks/</code>, <code>seed.sql</code>, triggers &amp; CHECK/FK constraints</td><td><code>validate_migrations.mjs</code> (6/6)</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>04</td><td>Industrial Authorization</td><td><code>middleware/auth.mjs</code>, <code>auth.service.mjs</code> (refresh reuse revoke, RBAC, warehouse scopes, approval limits, SoD, audit log)</td><td>RBAC, scoping &amp; SoD API tests</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>05</td><td>Python MRP &amp; Planning</td><td><code>services/planning-service/app/main.py</code> (multi-level MRP, ROP/EOQ, SMA/WMA/Exp forecast, capacity &amp; assumptions)</td><td>9/9 pytest · 184.68 ms benchmark</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>06</td><td>FastAPI Ops Analytics</td><td><code>services/analytics-service/app/main.py</code> (supplier scorecards, aging buckets, yield/FPY, OTIF, downtime/OEE)</td><td>7/7 pytest · 175.33 ms benchmark</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>07</td><td>Production Workflow Engine</td><td><code>production.service.mjs</code>, <code>quality.service.mjs</code>, <code>dispatch.service.mjs</code> (BOM, reserve, release, complete, cancel, QC gate)</td><td>Full workflow + genealogy test</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>08</td><td>Supply Chain Integrations</td><td><code>integrations.service.mjs</code> (HMAC webhook, mock carrier w/ retry+CB, barcode/QR scanner, CSV/EDI row validation)</td><td>Integration API tests</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>09</td><td>Docker Manufacturing Stack</td><td><code>infra/docker/*.Dockerfile</code> (non-root), <code>docker-compose.yml</code>, <code>staging.yml</code>, <code>prod.yml</code>, volumes &amp; healthchecks</td><td>4/4 Docker builds green in CI</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>10</td><td>Git Domain Governance</td><td><code>.github/CODEOWNERS</code>, <code>PULL_REQUEST_TEMPLATE.md</code>, <code>docs/git-governance.md</code>, tags <code>v1.0.0</code>, <code>v1.1.0</code></td><td>Clean commit history on GitHub</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>11</td><td>Manufacturing CI/CD</td><td><code>.github/workflows/ci.yml</code>, <code>security.yml</code>, approval-gated <code>release.yml</code></td><td>All 3 workflows green on GitHub</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>12</td><td>Inventory &amp; Prod Testing</td><td><code>tests/api/supplysphere.test.mjs</code>, <code>tests/e2e/supplysphere.spec.ts</code>, Python pytest, Zod tests</td><td>5-way race, dup GRN, QC hold</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>13</td><td>Manufacturing API Docs</td><td><code>docs/api/openapi.json</code>, <code>supplysphere.postman_collection.json</code>, live FastAPI Swagger <code>/docs</code></td><td>OpenAPI 3.1 + live Swagger 200</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>14</td><td>Manufacturing Deployment</td><td>Vercel HTTPS (4 live services), <code>infra/nginx/nginx.conf</code>, <code>infra/prometheus/</code>, <code>backup.sh</code>, <code>restore.sh</code></td><td>Live HTTPS 200 (public, no SSO)</td><td><span class="badge b-pass">PASS</span></td></tr>
+    <tr><td>15</td><td>Incident Simulation</td><td><code>docs/incidents/runbooks.md</code> + <code>scripts/run_incident_simulation.mjs</code> (6 incidents)</td><td>6/6 scenarios reproduced &amp; passed</td><td><span class="badge b-pass">PASS</span></td></tr>
+  </tbody>
+</table>
+
+<div class="pb"></div>
+<h2>4. Verification, Benchmarks &amp; Incident Evidence</h2>
+<div class="grid2">
+  <div class="box">
+    <h3>Automated Test &amp; CI Runs</h3>
+    <table>
+      <tr><td>Core API &amp; Concurrency (<code>node --test</code>)</td><td><strong>12 / 12</strong> passed (3.65s)</td></tr>
+      <tr><td>MRP &amp; Planning (<code>pytest</code>)</td><td><strong>9 / 9</strong> passed (1.11s)</td></tr>
+      <tr><td>Operations Analytics (<code>pytest</code>)</td><td><strong>7 / 7</strong> passed (1.02s)</td></tr>
+      <tr><td>Incident Simulations</td><td><strong>6 / 6</strong> passed</td></tr>
+      <tr><td>SQL Migrations &amp; Secret Scan</td><td><strong>6 / 6</strong> valid · <strong>0</strong> secrets</td></tr>
+      <tr><td>TypeScript &amp; Next.js Build</td><td><strong>0 errors</strong> (36.8 kB route)</td></tr>
+      <tr><td>GitHub Actions (<code>ci.yml</code> + <code>security.yml</code>)</td><td><strong>All green ✓</strong> (1m 27s)</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <h3>Performance Benchmarks &amp; 6 Incidents</h3>
+    <ul>
+      <li><strong>MRP Benchmark:</strong> 200 orders / 1,000 BOM lines in <strong>184.68 ms</strong> (target &lt; 250 ms).</li>
+      <li><strong>Analytics Benchmark:</strong> 1,000 batches inventory aging in <strong>175.33 ms</strong> (target &lt; 200 ms).</li>
+      <li><strong>Incidents Verified:</strong> (1) Stock balance vs ledger drift (+7 kg detected &amp; restored), (2) Failed WO short by 425 kg (<code>409</code>), (3) Circular BOM blocked (<code>422</code>), (4) Supplier delay HMAC webhook updated PO date, (5) Duplicate GRN replayed safely (<code>200</code>, no double credit), (6) Failed job moved to DLQ &amp; replayed to <code>pending</code>.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>5. Disclosed Mocks &amp; Known Limitations</h2>
+<div class="note">
+  Per Sections 6 &amp; 12 of the SupplySphere assessment brief, all mocked or demo-mode components are explicitly disclosed below and in <code>docs/known-limitations.md</code>.
+</div>
+<table>
+  <thead><tr><th style="width:26%">Component</th><th style="width:14%">Type</th><th style="width:60%">Details</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Shipping Carrier API</strong></td><td><span class="badge b-mock">SANDBOX MOCK</span></td><td>Returns synthetic tracking numbers while exercising timeout, exponential backoff retry, and circuit breaker logic.</td></tr>
+    <tr><td><strong>Email / Notifications</strong></td><td><span class="badge b-mock">SANDBOX MOCK</span></td><td>Background worker handler simulates outbound PO emails without SMTP credentials.</td></tr>
+    <tr><td><strong>Serverless Database Mode</strong></td><td><span class="badge b-mock">DEMO MODE</span></td><td>Vercel <code>supplysphere-api</code> runs seeded in-memory <code>node:sqlite</code> (resets on cold starts). Attach PostgreSQL (e.g., Neon) and set <code>DB_DRIVER=postgres</code> + <code>DATABASE_URL</code> for permanent persistence.</td></tr>
+    <tr><td><strong>Local HTTP Router Adapter</strong></td><td><span class="badge b-mock">ADAPTER</span></td><td><code>services/api/src/framework/app.mjs</code> provides a zero-dep Express-compatible router alongside <code>package.json</code>'s real <code>express</code>/<code>pg</code>/<code>bullmq</code> production stack.</td></tr>
+  </tbody>
+</table>
+
+<h2>6. Git Commit History &amp; Releases</h2>
+<div class="commit-list">24b5edf (HEAD -> main) docs(readme): add all live public links, Swagger docs, and CI badges
+8abd9f6 fix(ci): run python -m pytest and fix benchmark sys.path/output root
+ea218c0 (tag: v1.1.0) feat(erp): complete SupplySphere v1.1.0 full-stack audit &amp; upgrade across all 15 assessments
+f6657c3 feat(web): add one-click quick demo role sign-in buttons on login page
+9d4495f fix(api): remove redundant vercel.json rewrite so Vercel Node runtime preserves original paths
+d2a5685 fix(api): export Vercel serverless handler from server.mjs and allow sqlite demo mode
+93b3131 chore(deps): sync package-lock.json with next ^15.5.0
+ba6d10f chore(deploy): configure Vercel serverless entrypoints, CORS, patched Next.js 15.5, and lean Python reqs
+f095a4f (tag: v1.0.0) fix(inventory): handle positive stock adjustments cleanly within batch remaining/initial qty invariant
+caae672 feat(infra,docs,tests): add Docker/Nginx/Prometheus stack, CI/CD, OpenAPI/Postman, incident runbooks
+0885336 feat(planning,analytics,web): add FastAPI MRP &amp; analytics microservices, Next.js dashboards, E2E specs
+12d2813 feat(api,worker): implement core REST API, auth/RBAC, atomic reservations, traceability, DLQ worker
+ab5d0cb feat(db): initialize SupplySphere repo, PostgreSQL migrations 001-006, rollbacks, and validators</div>
+
+<div class="footer">
+  <span>SupplySphere · Project 15 · Synthetic Data Only (No Real PII or Payments)</span>
+  <span>github.com/suhana2312/supplysphere · supplysphere-web-mauve.vercel.app</span>
+</div>
+
+</body>
+</html>
