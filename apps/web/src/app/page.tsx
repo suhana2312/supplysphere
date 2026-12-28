@@ -92,6 +92,17 @@ interface DispatchRow {
   tracking_number: string | null;
 }
 
+const DEMO_ACCOUNTS = [
+  { label: 'Finance Officer', email: 'finance@supplysphere.local', hint: 'Full access & approvals' },
+  { label: 'Procurement Officer', email: 'procurement@supplysphere.local', hint: 'Suppliers & POs' },
+  { label: 'Production Planner', email: 'planner@supplysphere.local', hint: 'BOMs, WOs & MRP' },
+  { label: 'Warehouse Operator', email: 'warehouse@supplysphere.local', hint: 'Stock, GRN & dispatch' },
+  { label: 'Quality Inspector', email: 'quality@supplysphere.local', hint: 'Inspections & holds' },
+  { label: 'Supplier (Apex)', email: 'supplier.apex@supplysphere.local', hint: 'Scoped supplier portal' },
+];
+
+const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD || 'Supply@2026!';
+
 export default function SupplySphereDashboard() {
   const [activeTab, setActiveTab] = useState<Tab>('executive');
   const [user, setUser] = useState<{ fullName: string; role: string; email: string } | null>(null);
@@ -257,9 +268,28 @@ export default function SupplySphereDashboard() {
               {loginMutation.isPending ? 'Signing in…' : 'Sign in to Operations Console'}
             </button>
           </form>
-          <p className="mt-5 text-xs text-slate-500">
-            Use synthetic cohort accounts from <code>README.md</code> (e.g. <code>finance@supplysphere.local</code>, <code>procurement@supplysphere.local</code>, <code>warehouse@supplysphere.local</code>, <code>planner@supplysphere.local</code>, <code>quality@supplysphere.local</code>, <code>supplier.apex@supplysphere.local</code>).
-          </p>
+          <div className="mt-6 border-t border-slate-200 pt-5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Quick Demo Sign-In (Synthetic Accounts)</p>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {DEMO_ACCOUNTS.map((acct) => (
+                <button
+                  key={acct.email}
+                  type="button"
+                  disabled={loginMutation.isPending}
+                  onClick={() => {
+                    setEmail(acct.email);
+                    setPassword(DEMO_PASSWORD);
+                    setAuthError(null);
+                    loginMutation.mutate({ email: acct.email, password: DEMO_PASSWORD });
+                  }}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left transition hover:border-brand-600 hover:bg-brand-50 disabled:opacity-60"
+                >
+                  <div className="text-xs font-semibold text-slate-900">{acct.label}</div>
+                  <div className="text-[11px] text-slate-500">{acct.hint}</div>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </main>
     );
