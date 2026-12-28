@@ -280,18 +280,26 @@ describe('SupplySphere Core API, Auth, Concurrency, Workflow & Integrations', ()
   });
 
   it('enforces segregation of duties on escalated stock adjustments', async () => {
+    const wh = await ctx.login('warehouse@supplysphere.local');
     const planner = await ctx.login('planner@supplysphere.local');
     const fin = await ctx.login('finance@supplysphere.local');
 
-    // 500 kg * $4.5 = $2,250 exceeds planner's $1,000 adjustment limit -> pending_approval
-    const adj = await ctx.req('POST', '/api/v1/inventory/adjustments', {
+    // Planner has only 'read' scope on WH-RAW-01 -> blocked from requesting adjustment (403)
+    const noScope = await ctx.req('POST', '/api/v1/inventory/adjustments', {
       token: planner.accessToken,
+      body: { batchId: SEED_IDS.batchSteel1, qtyDelta: 500, reasonCode: 'found_stock', justification: 'No operate scope' },
+    });
+    assert.equal(noScope.status, 403);
+
+    // Warehouse operator has 'operate' scope; 500 kg * $4.5 = $2,250 exceeds their $500 limit -> pending_approval
+    const adj = await ctx.req('POST', '/api/v1/inventory/adjustments', {
+      token: wh.accessToken,
       body: { batchId: SEED_IDS.batchSteel1, qtyDelta: 500, reasonCode: 'found_stock', justification: 'Annual cycle count surplus' },
     });
     assert.equal(adj.status, 201);
     assert.equal(adj.json.data.status, 'pending_approval');
 
-    const selfApprove = await ctx.req('POST', `/api/v1/inventory/adjustments/${adj.json.data.id}/approve`, { token: planner.accessToken });
+    const selfApprove = await ctx.req('POST', `/api/v1/inventory/adjustments/${adj.json.data.id}/approve`, { token: wh.accessToken });
     assert.equal(selfApprove.status, 403);
 
     const finApprove = await ctx.req('POST', `/api/v1/inventory/adjustments/${adj.json.data.id}/approve`, { token: fin.accessToken });

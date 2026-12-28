@@ -253,7 +253,10 @@ function applyAdjustmentTx(db, adjId, req) {
   db.run('UPDATE stock_balances SET on_hand_qty = ?, version = version + 1, updated_at = ? WHERE id = ?', [
     nextOnHand, now, bal.id,
   ]);
-  db.run('UPDATE batches SET remaining_qty = ? WHERE id = ?', [nextOnHand, adj.batch_id]);
+  db.run(
+    'UPDATE batches SET initial_qty = CASE WHEN ? > initial_qty THEN ? ELSE initial_qty END, remaining_qty = ? WHERE id = ?',
+    [nextOnHand, nextOnHand, nextOnHand, adj.batch_id]
+  );
   const item = db.get('SELECT unit_cost FROM items WHERE id = ?', [adj.item_id]);
   db.run(
     `INSERT INTO inventory_ledger (entry_uuid, item_id, warehouse_id, bin_id, batch_id, movement_type, qty_delta, reserved_delta, balance_after, unit_cost, reference_type, reference_id, idempotency_key, reason, actor_id, created_at)
