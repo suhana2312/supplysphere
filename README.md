@@ -1,7 +1,24 @@
 # SupplySphere — Project 15
 
 **Procurement, Warehouse, Production Planning & Quality Management Platform**  
-*Version 1.0.0 · Complete 15-Assessment Implementation*
+*Version 1.1.0 · Complete 15-Assessment Implementation*
+
+![SupplySphere CI](https://github.com/suhana2312/supplysphere/actions/workflows/ci.yml/badge.svg)
+![Security Scans](https://github.com/suhana2312/supplysphere/actions/workflows/security.yml/badge.svg)
+
+## Live Public Links
+
+| Service | Public HTTPS URL | Notes |
+|---|---|---|
+| **Web App (Enterprise ERP UI)** | https://supplysphere-web-mauve.vercel.app/ | Includes 1-click Quick Demo Sign-In for all 6 roles |
+| **Core Business API (Health)** | https://supplysphere-api-mu.vercel.app/health | REST base: `https://supplysphere-api-mu.vercel.app/api/v1` |
+| **Core API (Readiness & Metrics)** | https://supplysphere-api-mu.vercel.app/ready · https://supplysphere-api-mu.vercel.app/metrics | DB readiness check & Prometheus scrape endpoint |
+| **MRP & Planning (FastAPI Swagger)** | https://supplysphere-planning.vercel.app/docs | Health: https://supplysphere-planning.vercel.app/health |
+| **Operations Analytics (FastAPI Swagger)** | https://supplysphere-analytics.vercel.app/docs | Health: https://supplysphere-analytics.vercel.app/health |
+| **GitHub Repository** | https://github.com/suhana2312/supplysphere | Release tags: `v1.0.0`, `v1.1.0` |
+| **GitHub Actions CI/CD** | https://github.com/suhana2312/supplysphere/actions | Automated tests, scans, Docker builds & releases |
+
+> **Note:** On Vercel serverless, `supplysphere-api` runs in seeded in-memory `node:sqlite` demo mode (resets on cold starts). Attach PostgreSQL and set `DB_DRIVER=postgres` + `DATABASE_URL` for persistent storage. See [docs/known-limitations.md](docs/known-limitations.md).
 
 ## Quick Start
 
