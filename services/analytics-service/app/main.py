@@ -102,6 +102,18 @@ class DowntimeRequest(BaseModel):
 
 # ---- Endpoints ----
 
+@app.get("/")
+def root():
+    return {
+        "service": "supplysphere-analytics-service",
+        "version": "1.0.0",
+        "status": "ok",
+        "docs": "/docs",
+        "health": "/health",
+        "ready": "/ready",
+    }
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "supplysphere-analytics-service", "version": "1.0.0"}

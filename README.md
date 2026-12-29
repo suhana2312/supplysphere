@@ -92,3 +92,6 @@ All accounts share password `Supply@2026!` (override via `SEED_DEMO_PASSWORD`). 
 - **Incident Runbooks (Assessment 15):** [docs/incidents/runbooks.md](docs/incidents/runbooks.md)
 - **Known Limitations & Disclosed Mocks:** [docs/known-limitations.md](docs/known-limitations.md)
 - **Captured Test & Benchmark Evidence:** [docs/evidence/](docs/evidence/)
+
+## Maintainer
+- **Suhana Krishna** ([@suhana2312](https://github.com/suhana2312))

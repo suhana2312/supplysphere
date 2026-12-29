@@ -127,6 +127,18 @@ class CapacityRequest(BaseModel):
 
 # ---- Endpoints ----
 
+@app.get("/")
+def root():
+    return {
+        "service": "supplysphere-planning-service",
+        "version": "1.0.0",
+        "status": "ok",
+        "docs": "/docs",
+        "health": "/health",
+        "ready": "/ready",
+    }
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "supplysphere-planning-service", "version": "1.0.0"}

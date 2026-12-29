@@ -3,6 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "description": "SupplySphere — Procurement, Warehouse, Production Planning & Quality Management Platform",
+  "author": "Suhana Krishna <krishnasuhana2316@gmail.com>",
+  "homepage": "https://supplysphere-web-mauve.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suhana2312/supplysphere.git"
+  },
   "engines": {
     "node": ">=22.0.0"
   },

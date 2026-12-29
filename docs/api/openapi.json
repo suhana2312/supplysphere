@@ -3,7 +3,11 @@
   "info": {
     "title": "SupplySphere Core Business API",
     "version": "1.0.0",
-    "description": "Procurement, Warehouse, Inventory Ledger, BOM, Production Work Orders, Quality, Dispatch & Integrations REST API."
+    "description": "Procurement, Warehouse, Inventory Ledger, BOM, Production Work Orders, Quality, Dispatch & Integrations REST API.",
+    "contact": {
+      "name": "Suhana Krishna",
+      "url": "https://github.com/suhana2312"
+    }
   },
   "servers": [{ "url": "http://localhost:4000", "description": "Local API" }],
   "components": {
